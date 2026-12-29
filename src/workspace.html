@@ -965,6 +965,12 @@ html[data-theme="dark"] .week-day.current{background:#0f253b;border-color:#38bdf
 .u-summary{font-size:14px;color:var(--muted);margin-bottom:6px}
 .u-pw-form{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:8px}
 .u-pw-form input{min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--tint);color:var(--ink);font-size:13px}
+.u-tabs{display:flex;gap:6px;margin-top:8px}
+.u-tabs button{min-height:30px;padding:3px 12px;font-size:12.5px;border-radius:8px}
+.u-tabs button[aria-pressed=true]{background:var(--pine);color:#04111d;border-color:var(--pine);font-weight:700}
+.audit-row{display:grid;grid-template-columns:108px 96px 1fr auto;gap:8px;align-items:center;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--tint);font-size:12.5px}
+.audit-row code{display:inline;margin:0;padding:1px 6px;font-size:11.5px}
+.audit-row.warn{border-color:#ef444466}
 @media(max-width:720px){.u-form{grid-template-columns:1fr 1fr}.u-pw-form{grid-template-columns:1fr}}
 
 </style>
@@ -1690,7 +1696,9 @@ html[data-theme="dark"] .week-day.current{background:#0f253b;border-color:#38bdf
     <button type="submit" class="solid" id="cuSubmit">新增用户</button>
   </form>
   <div id="usersMsg" class="imap-msg" role="status"></div>
+  <div class="u-tabs"><button type="button" id="tabUsers" aria-pressed="true">成员列表</button><button type="button" id="tabAudit" aria-pressed="false">安全审计日志</button></div>
   <div id="usersList" class="u-list"></div>
+  <div id="auditList" class="u-list" hidden></div>
 </dialog>
 <dialog id="accountDialog" aria-labelledby="accountTitle">
   <div class="dialog-title"><h2 id="accountTitle">个人账号与安全</h2><button class="square" id="closeAccount" aria-label="关闭"><svg class="ic"><use href="#x"/></svg></button></div>
@@ -1855,9 +1863,30 @@ if(snCount){let sb=V("div","snooze-bar"),rb=V("button","","恢复全部");rb.typ
 (function initMultiUserAuth(){
   if(!I?.live)return;
   const chip=p("userChip"),uBtn=p("adminUsersBtn"),aBtn=p("accountBtn");
-  const uDlg=p("usersDialog"),uList=p("usersList"),uMsg=p("usersMsg");
+  const uDlg=p("usersDialog"),uList=p("usersList"),aList=p("auditList"),uMsg=p("usersMsg");
+  const tabUsers=p("tabUsers"),tabAudit=p("tabAudit");
   const aDlg=p("accountDialog"),aSum=p("accountSummary"),tokEl=p("myTokenCode"),pwMsg=p("pwMsg");
   let meUser=null;
+
+  async function loadAudit(){
+    aList.replaceChildren(C("p","quiet","正在加载审计日志…"));
+    try{
+      const r=await fetch("api/audit",{headers:{"X-Studio-Read":"1"},cache:"no-store"});
+      if(!r.ok)throw Error(await r.text());
+      const {logs}=await r.json();
+      aList.replaceChildren();
+      if(!logs.length){aList.append(C("p","quiet","暂无审计记录"));return}
+      const actMap={login_ok:"登录成功",login_fail:"登录失败",login_locked:"触发锁定",logout:"退出登录",password_change:"修改密码",user_create:"创建用户",user_update:"更新用户",user_delete:"删除用户",ingest:"机器上报"};
+      for(const l of logs){
+        const row=C("div","audit-row"+(l.action==="login_fail"||l.action==="login_locked"?" warn":""));
+        const ts=L(l.at).slice(5)+" "+T(l.at);
+        row.append(C("span","quiet",ts),C("code","",actMap[l.action]||l.action),C("span","",`${l.actor}${l.target&&l.target!==l.actor?" → "+l.target:""}${l.detail?" · "+l.detail:""}`),C("span","quiet",l.ip||""));
+        aList.append(row);
+      }
+    }catch(e){aList.replaceChildren(C("p","imap-msg err",e.message||"加载失败"))}
+  }
+  tabUsers.onclick=()=>{tabUsers.setAttribute("aria-pressed","true"),tabAudit.setAttribute("aria-pressed","false"),uList.hidden=!1,aList.hidden=!0,loadUsers()};
+  tabAudit.onclick=()=>{tabAudit.setAttribute("aria-pressed","true"),tabUsers.setAttribute("aria-pressed","false"),uList.hidden=!0,aList.hidden=!1,loadAudit()};
 
   async function loadMe(){
     try{

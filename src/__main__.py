@@ -1,6 +1,9 @@
 import os,sys,subprocess
 sys.argv[0]=os.path.abspath(sys.argv[0])
-if sys.argv[1:2] in (['--export'],['--serve'],['--daemon'],['--host'],['--port'],['--prefix'],['-h'],['--help']):
+if sys.argv[1:2]==['--collect']:
+    from collector import main as collect_main
+    raise SystemExit(collect_main(sys.argv[2:]))
+elif sys.argv[1:2] in (['--export'],['--serve'],['--daemon'],['--host'],['--port'],['--prefix'],['-h'],['--help']):
     from desktop import main
     main()
 elif sys.argv[1:2]==['--view']:

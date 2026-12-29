@@ -18,7 +18,7 @@ import zipfile
 from urllib.parse import urlsplit
 
 from agents import claude, orca, paseo
-from auth_db import StudioDB, AuthError, LOGIN_HTML
+from auth_db import StudioDB, AuthError, RateLimitError, LOGIN_HTML
 from enterprise import jenkins, zentao
 from today import Today, now_ms, local_day, stamp, STEP
 from gravity import antigravity
@@ -275,6 +275,13 @@ class Request(BaseHTTPRequestHandler):
             return origin in ('http://' + host, 'https://' + host)
         return origin == 'http://' + self.server.authority
 
+    def _client_ip(self):
+        if getattr(self.server, 'daemon', False):
+            xff = self.headers.get('X-Forwarded-For') or self.headers.get('X-Real-IP')
+            if xff:
+                return xff.split(',')[0].strip()[:64]
+        return (self.client_address[0] if self.client_address else 'local')[:64]
+
     def _cookie_token(self):
         raw = self.headers.get('Cookie')
         if not raw:
@@ -336,7 +343,7 @@ class Request(BaseHTTPRequestHandler):
             return
         kind = url.path[len(server.prefix):]
 
-        # Machine Collector Ingest (Bearer ingest_token, no browser Origin needed)
+        # Machine Collector Ingest (Bearer ingest_token, supports multi-machine merge)
         if kind == 'api/ingest':
             auth = self.headers.get('Authorization', '')
             if not auth.startswith('Bearer '):
@@ -349,10 +356,12 @@ class Request(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(max_bytes=2 * 1024 * 1024)
                 day = str((body.get('activity') or {}).get('day') or body.get('day') or local_day(now_ms()))
+                machine = str(body.get('machine') or self.headers.get('X-Studio-Machine') or 'default')
                 if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', day):
                     raise AuthError('日期格式无效')
-                server.db.save_snapshot(user['id'], day, body)
-                self._send_json(200, {'ok': True, 'day': day, 'user': user['username']})
+                server.db.save_snapshot(user['id'], day, body, machine=machine)
+                server.db.log_audit(user['username'], 'ingest', machine, self._client_ip(), f'上报 {day}')
+                self._send_json(200, {'ok': True, 'day': day, 'machine': machine, 'user': user['username']})
             except (AuthError, ValueError) as exc:
                 self._send_bytes(400, str(exc).encode('utf-8'))
             return
@@ -361,20 +370,25 @@ class Request(BaseHTTPRequestHandler):
             self.send_error(404)
             return
 
-        # Auth: Login
+        # Auth: Login (with brute-force rate limiting)
         if kind == 'api/auth/login' and self.headers.get('X-Studio-Connect') == 'auth':
             try:
                 body = self._read_json_body(4096)
-                token, user = server.db.login(body.get('username'), body.get('password'))
+                token, user = server.db.login(body.get('username'), body.get('password'), ip=self._client_ip())
                 cookie = f'ws_session={token}; HttpOnly; SameSite=Lax; Path={server.prefix}; Max-Age=604800'
                 self._send_json(200, {'user': user}, [('Set-Cookie', cookie)])
+            except RateLimitError as exc:
+                self._send_bytes(429, str(exc).encode('utf-8'), extra_headers=[('Retry-After', str(exc.retry_after))])
             except (AuthError, ValueError) as exc:
                 self._send_bytes(401, str(exc).encode('utf-8'))
             return
 
         # Auth: Logout
         if kind == 'api/auth/logout' and self.headers.get('X-Studio-Connect') == 'auth':
+            u = self._current_user()
             server.db.logout(self._cookie_token())
+            if u:
+                server.db.log_audit(u['username'], 'logout', u['username'], self._client_ip(), '主动退出')
             cookie = f'ws_session=; HttpOnly; SameSite=Lax; Path={server.prefix}; Max-Age=0'
             self._send_json(200, {'ok': True}, [('Set-Cookie', cookie)])
             return
@@ -390,6 +404,7 @@ class Request(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(4096)
                 server.db.change_password(user['id'], body.get('oldPassword'), body.get('newPassword'))
+                server.db.log_audit(user['username'], 'password_change', user['username'], self._client_ip(), '修改个人密码')
                 self._send_json(200, {'ok': True})
             except (AuthError, ValueError) as exc:
                 self._send_bytes(400, str(exc).encode('utf-8'))
@@ -402,11 +417,13 @@ class Request(BaseHTTPRequestHandler):
                 return
             try:
                 body = self._read_json_body(8192)
+                ip = self._client_ip()
                 if kind == 'api/users':
                     created = server.db.create_user(
                         body.get('username'), body.get('displayName'), body.get('email'),
                         body.get('password'), body.get('role', 'member'), bool(body.get('useLocalHost', False)),
                     )
+                    server.db.log_audit(user['username'], 'user_create', created['username'], ip, f'角色 {created["role"]}')
                     self._send_json(200, {'user': created})
                 elif kind == 'api/users/update':
                     updated = server.db.update_user(
@@ -419,9 +436,11 @@ class Request(BaseHTTPRequestHandler):
                         password=body.get('password') or None,
                         rotate_token=bool(body.get('rotateToken', False)),
                     )
+                    server.db.log_audit(user['username'], 'user_update', updated['username'], ip, '更新权限/状态或密码')
                     self._send_json(200, {'user': updated})
                 elif kind == 'api/users/delete':
                     server.db.delete_user(user['id'], int(body['id']))
+                    server.db.log_audit(user['username'], 'user_delete', str(body['id']), ip, '删除用户')
                     self._send_json(200, {'ok': True})
             except (AuthError, ValueError, KeyError) as exc:
                 self._send_bytes(400, str(exc).encode('utf-8'))
@@ -517,6 +536,12 @@ class Request(BaseHTTPRequestHandler):
                 self._send_bytes(403, '需要管理员权限'.encode('utf-8'))
                 return
             self._send_json(200, {'users': server.db.list_users()})
+            return
+        if kind == 'api/audit' and self.headers.get('X-Studio-Read') == '1':
+            if user['role'] != 'admin':
+                self._send_bytes(403, '需要管理员权限'.encode('utf-8'))
+                return
+            self._send_json(200, {'logs': server.db.list_audit(60)})
             return
         if kind == 'report' and self.headers.get('X-Studio-Read') == '1':
             match=re.fullmatch(r'day=(\d{4}-\d{2}-\d{2})&force=([01])',url.query)

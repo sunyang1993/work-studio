@@ -1,0 +1,17 @@
+[Unit]
+Description=Work Studio Multi-User Digital Twin Server
+After=network-online.target
+
+[Service]
+Type=simple
+User=workstudio
+WorkingDirectory=/opt/work-studio
+EnvironmentFile=-/opt/work-studio/.env
+ExecStart=/usr/bin/python3 /opt/work-studio/dist/WorkStudio --daemon --host 127.0.0.1 --port 8080
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

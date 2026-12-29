@@ -33,10 +33,26 @@ python3 dist/WorkStudio --daemon --host 127.0.0.1 --port 18990
 ```
 打开 `http://127.0.0.1:18990/`（初始管理员 `admin` / `Admin@2026`，登录后请立即修改密码）。
 
-### 3. Linux / Docker 服务器部署
+### 3. Linux / Docker 服务器部署（含 HTTPS 反代）
 ```bash
 STUDIO_ADMIN_PASS="你的强密码" docker compose up -d --build
 ```
+- 生产环境反代与常驻模板位于 [deploy/](deploy/)：
+  - `deploy/Caddyfile`（自动 Let's Encrypt HTTPS）
+  - `deploy/nginx.conf`（Nginx TLS 反向代理）
+  - `deploy/work-studio.service`（Linux `systemd` 常驻单元）
+- 内置登录防爆破限流（同一 IP + 账号 5 分钟内连续失败 5 次自动锁定 5 分钟并返回 `HTTP 429`）与 SQLite 安全审计日志（管理员可在「用户管理 → 安全审计日志」查看）。
+
+### 4. 多机自动上报客户端（Collector Agent）
+登录工作台 → 右上角「账号」复制你的专属 `ingestToken`，在 Mac 或任意 Linux 开发机上运行：
+```bash
+# 单次测试上报
+python3 dist/WorkStudio --collect --server https://studio.example.com --token <你的Token> --machine macbook-pro --once
+
+# 一键安装为后台常驻服务（自动适配 macOS launchd / Linux systemd --user）
+bash scripts/install-collector.sh https://studio.example.com <你的Token> macbook-pro
+```
+同一账号多台机器同时上报时，服务端会自动按日期合并各台机器的活动时间轴与服务状态。
 
 ## 常用环境变量
 

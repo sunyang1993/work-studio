@@ -17,10 +17,56 @@ import time
 
 _SESSION_TTL = 7 * 24 * 3600
 _PBKDF2_ITERS = 200_000
+_MAX_FAILS = 5
+_FAIL_WINDOW = 300
+_LOCK_SECONDS = 300
 
 
 class AuthError(Exception):
     """Safe, user-facing authentication or validation error."""
+
+
+class RateLimitError(AuthError):
+    """Raised when login attempts exceed the brute-force threshold."""
+    def __init__(self, retry_after):
+        self.retry_after = max(1, int(retry_after))
+        super().__init__(f"登录失败次数过多，请 {self.retry_after} 秒后再试")
+
+
+class LoginRateLimiter:
+    def __init__(self, max_fails=_MAX_FAILS, window=_FAIL_WINDOW, lock_sec=_LOCK_SECONDS):
+        self.max_fails = max_fails
+        self.window = window
+        self.lock_sec = lock_sec
+        self.lock = threading.Lock()
+        self.fails = {}
+        self.locked_until = {}
+
+    def check(self, key):
+        now = time.monotonic()
+        with self.lock:
+            until = self.locked_until.get(key, 0)
+            if until > now:
+                raise RateLimitError(until - now)
+            if until:
+                self.locked_until.pop(key, None)
+
+    def record_failure(self, key):
+        now = time.monotonic()
+        with self.lock:
+            hist = [t for t in self.fails.get(key, []) if now - t <= self.window]
+            hist.append(now)
+            self.fails[key] = hist
+            if len(hist) >= self.max_fails:
+                self.locked_until[key] = now + self.lock_sec
+                self.fails.pop(key, None)
+                return True
+            return False
+
+    def reset(self, key):
+        with self.lock:
+            self.fails.pop(key, None)
+            self.locked_until.pop(key, None)
 
 
 def _default_db_path():
@@ -61,7 +107,8 @@ def _now_ms():
 class StudioDB:
     def __init__(self, path=None):
         self.path = Path(path) if path else _default_db_path()
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
+        self.limiter = LoginRateLimiter()
         self._init_schema()
         self._ensure_bootstrap_admin()
 
@@ -109,6 +156,23 @@ class StudioDB:
                         payload TEXT NOT NULL,
                         updated_at INTEGER NOT NULL,
                         PRIMARY KEY (user_id, day)
+                    );
+                    CREATE TABLE IF NOT EXISTS machine_snapshots (
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        day TEXT NOT NULL,
+                        machine TEXT NOT NULL,
+                        payload TEXT NOT NULL,
+                        updated_at INTEGER NOT NULL,
+                        PRIMARY KEY (user_id, day, machine)
+                    );
+                    CREATE TABLE IF NOT EXISTS audit_logs (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        at INTEGER NOT NULL,
+                        actor TEXT NOT NULL,
+                        action TEXT NOT NULL,
+                        target TEXT DEFAULT '',
+                        ip TEXT DEFAULT '',
+                        detail TEXT DEFAULT ''
                     );
                 """)
                 conn.commit()
@@ -176,11 +240,42 @@ class StudioDB:
             finally:
                 conn.close()
 
-    def login(self, username, password):
+    def log_audit(self, actor, action, target="", ip="", detail=""):
+        with self.lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "INSERT INTO audit_logs(at,actor,action,target,ip,detail) VALUES(?,?,?,?,?,?)",
+                    (_now_ms(), str(actor)[:64], str(action)[:32], str(target)[:64], str(ip)[:64], str(detail)[:160]),
+                )
+                conn.execute("DELETE FROM audit_logs WHERE id NOT IN (SELECT id FROM audit_logs ORDER BY id DESC LIMIT 500)")
+                conn.commit()
+            finally:
+                conn.close()
+
+    def list_audit(self, limit=80):
+        with self.lock:
+            conn = self._connect()
+            try:
+                rows = conn.execute(
+                    "SELECT at,actor,action,target,ip,detail FROM audit_logs ORDER BY id DESC LIMIT ?",
+                    (max(1, min(200, int(limit))),),
+                ).fetchall()
+                return [dict(r) for r in rows]
+            finally:
+                conn.close()
+
+    def login(self, username, password, ip=""):
         username = (username or "").strip()
         password = password or ""
         if not username or not password:
             raise AuthError("请输入用户名和密码")
+        rl_key = (ip or "local", username.lower())
+        try:
+            self.limiter.check(rl_key)
+        except RateLimitError:
+            self.log_audit(username, "login_locked", username, ip, "触发防爆破临时锁定")
+            raise
         with self.lock:
             conn = self._connect()
             try:
@@ -191,9 +286,17 @@ class StudioDB:
                     (username,),
                 ).fetchone()
                 if not row or not verify_password(password, row["pw_hash"]):
+                    locked = self.limiter.record_failure(rl_key)
+                    conn.close()
+                    self.log_audit(username, "login_locked" if locked else "login_fail", username, ip, "用户名或密码错误")
+                    if locked:
+                        raise RateLimitError(_LOCK_SECONDS)
                     raise AuthError("用户名或密码错误")
                 if not row["enabled"]:
+                    conn.close()
+                    self.log_audit(username, "login_fail", username, ip, "账号已禁用")
                     raise AuthError("该账号已被管理员禁用")
+                self.limiter.reset(rl_key)
                 now = _now_ms()
                 token = secrets.token_urlsafe(32)
                 exp = now + _SESSION_TTL * 1000
@@ -201,9 +304,14 @@ class StudioDB:
                 conn.execute("INSERT INTO sessions(token,user_id,expires_at,created_at) VALUES(?,?,?,?)", (token, row["id"], exp, now))
                 conn.execute("UPDATE users SET last_login_at = ? WHERE id = ?", (now, row["id"]))
                 conn.commit()
-                return token, self._user_dict(row, include_token=True)
+                user_obj = self._user_dict(row, include_token=True)
             finally:
-                conn.close()
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+        self.log_audit(username, "login_ok", username, ip, "登录成功")
+        return token, user_obj
 
     def get_session_user(self, token):
         if not token or len(token) > 128:
@@ -419,14 +527,22 @@ class StudioDB:
             finally:
                 conn.close()
 
-    def save_snapshot(self, user_id, day, payload):
+    def save_snapshot(self, user_id, day, payload, machine="default"):
+        machine = re.sub(r"[^A-Za-z0-9._-]", "_", str(machine or "default").strip())[:48] or "default"
+        now = _now_ms()
+        raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
         with self.lock:
             conn = self._connect()
             try:
                 conn.execute(
+                    """INSERT INTO machine_snapshots(user_id,day,machine,payload,updated_at) VALUES(?,?,?,?,?)
+                       ON CONFLICT(user_id,day,machine) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at""",
+                    (user_id, day, machine, raw, now),
+                )
+                conn.execute(
                     """INSERT INTO user_snapshots(user_id,day,payload,updated_at) VALUES(?,?,?,?)
                        ON CONFLICT(user_id,day) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at""",
-                    (user_id, day, json.dumps(payload, separators=(",", ":"), ensure_ascii=False), _now_ms()),
+                    (user_id, day, raw, now),
                 )
                 conn.commit()
             finally:
@@ -436,10 +552,69 @@ class StudioDB:
         with self.lock:
             conn = self._connect()
             try:
-                row = conn.execute("SELECT payload FROM user_snapshots WHERE user_id=? AND day=?", (user_id, day)).fetchone()
-                return json.loads(row["payload"]) if row else None
+                rows = conn.execute(
+                    "SELECT machine, payload, updated_at FROM machine_snapshots WHERE user_id=? AND day=? ORDER BY updated_at DESC",
+                    (user_id, day),
+                ).fetchall()
+                if not rows:
+                    row = conn.execute("SELECT payload FROM user_snapshots WHERE user_id=? AND day=?", (user_id, day)).fetchone()
+                    return json.loads(row["payload"]) if row else None
             finally:
                 conn.close()
+        if len(rows) == 1:
+            data = json.loads(rows[0]["payload"])
+            data["machines"] = [dict(name=rows[0]["machine"], updatedAt=rows[0]["updated_at"])]
+            return data
+        # Merge multiple reporting machines for the same user on the same day
+        merged_act = None
+        merged_svcs = {}
+        machines = []
+        sid_offset = 0
+        for r in rows:
+            mname = r["machine"]
+            data = json.loads(r["payload"])
+            machines.append(dict(name=mname, updatedAt=r["updated_at"]))
+            act = data.get("activity")
+            if isinstance(act, dict) and isinstance(act.get("bins"), list):
+                if merged_act is None:
+                    merged_act = json.loads(json.dumps(act))
+                    merged_act["titles"] = {str(k): f"[{mname}] {v}" for k, v in (act.get("titles") or {}).items()}
+                    sid_offset = max([0] + [int(e[1]) for e in (act.get("events") or []) if isinstance(e, list) and len(e) > 1]) + 100
+                else:
+                    bins = merged_act["bins"]
+                    obins = act["bins"]
+                    while len(bins) < len(obins):
+                        bins.append([[0] * 7, 0, [0] * 5, [0] * 5])
+                    for i, ob in enumerate(obins):
+                        mb = bins[i]
+                        mb[1] = int(bool(mb[1] or ob[1]))
+                        for a_i in range(min(7, len(ob[0]))):
+                            mb[0][a_i] += ob[0][a_i]
+                        for k_i in (2, 3):
+                            for j in range(5):
+                                mb[k_i][j] += ob[k_i][j]
+                    for k, v in (act.get("titles") or {}).items():
+                        merged_act["titles"][str(int(k) + sid_offset)] = f"[{mname}] {v}"
+                    for ev in (act.get("events") or []):
+                        if isinstance(ev, list) and len(ev) == 5:
+                            merged_act["events"].append([ev[0], int(ev[1]) + sid_offset, ev[2], ev[3], ev[4]])
+                    merged_act["unique"] = [
+                        (merged_act.get("unique") or [0, 0])[0] + (act.get("unique") or [0, 0])[0],
+                        (merged_act.get("unique") or [0, 0])[1] + (act.get("unique") or [0, 0])[1],
+                    ]
+                    merged_act["at"] = max(merged_act.get("at", 0), act.get("at", 0))
+                    sid_offset += max([0] + [int(e[1]) for e in (act.get("events") or []) if isinstance(e, list) and len(e) > 1]) + 100
+            for sk, sv in (data.get("services") or {}).items():
+                if not isinstance(sv, dict):
+                    continue
+                if sk not in merged_svcs:
+                    merged_svcs[sk] = json.loads(json.dumps(sv))
+                elif isinstance(sv.get("items"), list):
+                    merged_svcs[sk].setdefault("items", []).extend(sv["items"])
+                    merged_svcs[sk]["attention"] = merged_svcs[sk].get("attention", 0) + sv.get("attention", 0)
+        if merged_act and isinstance(merged_act.get("events"), list):
+            merged_act["events"].sort(key=lambda e: e[0])
+        return dict(activity=merged_act, services=merged_svcs, machines=machines)
 
 
 LOGIN_HTML = """<!doctype html>
