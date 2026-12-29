@@ -1,0 +1,17 @@
+services:
+  work-studio:
+    build: .
+    container_name: work-studio
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      STUDIO_DB_PATH: /data/studio.db
+      STUDIO_ADMIN_USER: ${STUDIO_ADMIN_USER:-admin}
+      STUDIO_ADMIN_PASS: ${STUDIO_ADMIN_PASS:-Admin@2026}
+      STUDIO_IMAP_HOST: ${STUDIO_IMAP_HOST:-imap.exmail.qq.com}
+      STUDIO_IMAP_PORT: ${STUDIO_IMAP_PORT:-993}
+      STUDIO_IMAP_USER: ${STUDIO_IMAP_USER:-}
+      STUDIO_IMAP_PASS: ${STUDIO_IMAP_PASS:-}
+    volumes:
+      - ./data:/data

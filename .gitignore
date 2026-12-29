@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.db
+*.db-wal
+*.db-shm
+*.secret.json
+imap_config.json
+imap_secret.json
+.env
+.DS_Store
+dist/
+WorkStudio
