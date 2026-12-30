@@ -2,6 +2,11 @@
 
 All notable changes to **Work Studio** are documented in this file.
 
+## [v0.7.2] - 2026-12-30
+### Added
+- **Codex Read-Only Session Peek (`快览`)**: Added `GET /api/codex-peek?id=<uuid>` (tail-reads only the last 512KB of the matching local `rollout-*.jsonl` without persisting/uploading) and `#codexPeekDialog` showing the session's `cwd`, originator, and recent messages, pending questions, or tool calls.
+- **One-Click Terminal Resume (`打开↗` / `在终端恢复 ↗`)**: Added `POST /api/open-codex` (local-host users only, strict canonical UUID validation) that launches **iTerm2** (falling back to macOS **Terminal.app**) in a new tab running `cd "<cwd>" && codex resume <uuid>`.
+
 ## [v0.7.1] - 2026-12-30
 ### Added
 - **Unified Cross-Module Navigation Bus (`StudioBus`)**: Standardized click-through intents (`focusZone`, `focusService`, `traceEntity`, `resetView`) linking the Signal Bar, 3D Digital Twin, Inspector, Timeline, and Command Palette.

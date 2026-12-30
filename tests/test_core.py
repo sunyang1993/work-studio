@@ -1,3 +1,4 @@
+import json
 """Core unit tests for Work Studio (auth, rate-limiting, isolation, multi-machine merge)."""
 import os
 from pathlib import Path
@@ -113,6 +114,25 @@ class TestStudioCore(unittest.TestCase):
             integrations._clean_base_url("file:///etc/passwd")
         self.db.delete_user_integration(admin["id"], "github")
         self.assertEqual(self.db.get_user_integrations(admin["id"]), {})
+
+    def test_codex_actions_uuid_and_peek(self):
+        import codex_actions
+        with self.assertRaises(codex_actions.CodexActionError):
+            codex_actions.validate_uuid("bad-id; rm -rf /")
+        sid = "019b1234-5678-7abc-8def-1234567890ab"
+        self.assertEqual(codex_actions.validate_uuid(sid), sid)
+        sdir = Path(self.tmp.name) / ".codex/sessions/2026/12/30"
+        sdir.mkdir(parents=True, exist_ok=True)
+        rollout = sdir / f"rollout-2026-12-30-{sid}.jsonl"
+        rollout.write_text(
+            json.dumps({"timestamp": "2026-12-30T07:00:00Z", "type": "session_meta", "payload": {"id": sid, "cwd": "/tmp", "originator": "codex_cli"}}) + "\n" +
+            json.dumps({"timestamp": "2026-12-30T07:01:00Z", "type": "response_item", "payload": {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Ready for review."}]}}) + "\n",
+            encoding="utf-8",
+        )
+        peek = codex_actions.peek_session(sid, home=self.tmp.name)
+        self.assertEqual(peek["cwd"], "/tmp")
+        self.assertEqual(len(peek["events"]), 1)
+        self.assertIn("Ready for review.", peek["events"][0]["text"])
 
 
 if __name__ == "__main__":

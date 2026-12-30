@@ -25,6 +25,7 @@ from gravity import antigravity
 from codex_card import codex
 from feishu_card import feishu
 from company_mail import mailbox, connect as connect_mail, _Problem as MailProblem
+import codex_actions
 import imap_mail
 import integrations
 
@@ -570,6 +571,20 @@ class Request(BaseHTTPRequestHandler):
                 self._send_bytes(400, str(exc).encode('utf-8'))
             return
 
+        # One-click Local Codex Terminal Resume (local-host users only, strict UUID check)
+        if kind == 'api/open-codex' and self.headers.get('X-Studio-Connect') == 'codex':
+            if not user.get('useLocalHost'):
+                self._send_bytes(403, '仅本机宿主机绑定账号支持一键唤起终端恢复会话'.encode('utf-8'))
+                return
+            try:
+                body = self._read_json_body(2048)
+                res = codex_actions.open_in_terminal(body.get('id'))
+                server.db.log_audit(user['username'], 'codex_open', str(body.get('id') or '')[:36], self._client_ip(), f"唤起 {res.get('terminal')}")
+                self._send_json(200, res)
+            except (AuthError, codex_actions.CodexActionError, ValueError, subprocess.TimeoutExpired) as exc:
+                self._send_bytes(400, str(exc).encode('utf-8'))
+            return
+
         # Local Markdown Report Archive (local host users only, strictly inside Path.home())
         if kind == 'api/save-report' and self.headers.get('X-Studio-Connect') == 'report':
             if not user.get('useLocalHost'):
@@ -697,6 +712,20 @@ class Request(BaseHTTPRequestHandler):
             return
         if kind == 'api/integrations' and self.headers.get('X-Studio-Read') == '1':
             self._send_json(200, {'configs': server.db.get_user_integrations(user['id'], mask_secrets=True)})
+            return
+        if kind == 'api/codex-peek' and self.headers.get('X-Studio-Read') == '1':
+            if not user.get('useLocalHost'):
+                self._send_bytes(403, '仅本机宿主机绑定账号支持只读快览本地会话日志'.encode('utf-8'))
+                return
+            m = re.fullmatch(r'id=([0-9a-fA-F-]+)', url.query)
+            if not m:
+                self.send_error(400)
+                return
+            try:
+                data = codex_actions.peek_session(m[1])
+                self._send_json(200, data)
+            except codex_actions.CodexActionError as exc:
+                self._send_bytes(400, str(exc).encode('utf-8'))
             return
         if kind == 'report' and self.headers.get('X-Studio-Read') == '1':
             match=re.fullmatch(r'day=(\d{4}-\d{2}-\d{2})&force=([01])',url.query)
