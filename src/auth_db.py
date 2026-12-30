@@ -174,6 +174,13 @@ class StudioDB:
                         ip TEXT DEFAULT '',
                         detail TEXT DEFAULT ''
                     );
+                    CREATE TABLE IF NOT EXISTS user_integrations (
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        source TEXT NOT NULL,
+                        config TEXT NOT NULL DEFAULT '{}',
+                        updated_at INTEGER NOT NULL,
+                        PRIMARY KEY (user_id, source)
+                    );
                 """)
                 conn.commit()
             finally:
@@ -192,8 +199,8 @@ class StudioDB:
                     return
                 username = (os.environ.get("STUDIO_ADMIN_USER") or "admin").strip() or "admin"
                 password = os.environ.get("STUDIO_ADMIN_PASS") or "Admin@2026"
-                display = (os.environ.get("STUDIO_ADMIN_NAME") or "管理员").strip()
-                email = (os.environ.get("STUDIO_ADMIN_EMAIL") or "").strip()
+                display = (os.environ.get("STUDIO_ADMIN_NAME") or "Admin").strip()
+                email = (os.environ.get("STUDIO_ADMIN_EMAIL") or "admin@example.com").strip()
                 now = _now_ms()
                 cur = conn.execute(
                     "INSERT INTO users(username,display_name,email,role,enabled,pw_hash,ingest_token,created_at) VALUES(?,?,?,?,1,?,?,?)",
@@ -506,6 +513,87 @@ class StudioDB:
             conn = self._connect()
             try:
                 conn.execute("UPDATE user_configs SET imap_pass='' WHERE user_id=?", (user_id,))
+                conn.commit()
+            finally:
+                conn.close()
+
+    # --- Per-User Isolated Integration Configs (GitHub / ZenTao / Jenkins) ---
+    _INT_SOURCES = ("github", "zentao", "jenkins")
+    _SECRET_KEYS = ("token", "password", "apiToken")
+
+    def get_user_integrations(self, user_id, mask_secrets=False):
+        with self.lock:
+            conn = self._connect()
+            try:
+                rows = conn.execute(
+                    "SELECT source, config, updated_at FROM user_integrations WHERE user_id=?",
+                    (user_id,),
+                ).fetchall()
+            finally:
+                conn.close()
+        out = {}
+        for r in rows:
+            src = r["source"]
+            if src not in self._INT_SOURCES:
+                continue
+            try:
+                cfg = json.loads(r["config"]) if r["config"] else {}
+            except ValueError:
+                cfg = {}
+            if not isinstance(cfg, dict):
+                cfg = {}
+            if mask_secrets:
+                masked = dict(cfg)
+                has_sec = False
+                for k in self._SECRET_KEYS:
+                    if masked.get(k):
+                        has_sec = True
+                        masked[k] = ""
+                masked["hasSecret"] = has_sec
+                masked["configured"] = True
+                masked["updatedAt"] = r["updated_at"]
+                out[src] = masked
+            else:
+                out[src] = cfg
+        return out
+
+    def set_user_integration(self, user_id, source, config):
+        if source not in self._INT_SOURCES:
+            raise AuthError(f"不支持的数据源：{source}")
+        if not isinstance(config, dict):
+            raise AuthError("配置格式无效")
+        existing = self.get_user_integrations(user_id, mask_secrets=False).get(source) or {}
+        merged = {}
+        for k, v in config.items():
+            if k in ("hasSecret", "configured", "updatedAt"):
+                continue
+            val = str(v).strip() if v is not None else ""
+            if k in self._SECRET_KEYS and not val and existing.get(k):
+                merged[k] = existing[k]
+            else:
+                merged[k] = val
+        now = _now_ms()
+        raw = json.dumps(merged, separators=(",", ":"), ensure_ascii=False)
+        with self.lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    """INSERT INTO user_integrations(user_id,source,config,updated_at) VALUES(?,?,?,?)
+                       ON CONFLICT(user_id,source) DO UPDATE SET config=excluded.config, updated_at=excluded.updated_at""",
+                    (user_id, source, raw, now),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        return merged
+
+    def delete_user_integration(self, user_id, source):
+        if source not in self._INT_SOURCES:
+            raise AuthError(f"不支持的数据源：{source}")
+        with self.lock:
+            conn = self._connect()
+            try:
+                conn.execute("DELETE FROM user_integrations WHERE user_id=? AND source=?", (user_id, source))
                 conn.commit()
             finally:
                 conn.close()

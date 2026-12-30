@@ -93,6 +93,27 @@ class TestStudioCore(unittest.TestCase):
         addr, pw, host, port = imap_mail._validate_inputs("a@b.com", "pw", "imap.example.com", "993")
         self.assertEqual((addr, host, port), ("a@b.com", "imap.example.com", 993))
 
+    def test_per_user_integrations_and_ssrf_guard(self):
+        import integrations
+        admin = self.db.get_default_admin()
+        bob = self.db.create_user("bob", "Bob", "bob@example.com", "BobPass123!")
+        self.db.set_user_integration(admin["id"], "github", {"token": "ghp_secret123", "repos": "a/b"})
+        # Isolated per user
+        self.assertEqual(self.db.get_user_integrations(bob["id"]), {})
+        masked = self.db.get_user_integrations(admin["id"], mask_secrets=True)
+        self.assertTrue(masked["github"]["hasSecret"])
+        self.assertEqual(masked["github"]["token"], "")
+        # Updating non-secret preserves existing secret
+        self.db.set_user_integration(admin["id"], "github", {"token": "", "repos": "a/b,c/d"})
+        raw = self.db.get_user_integrations(admin["id"], mask_secrets=False)
+        self.assertEqual(raw["github"]["token"], "ghp_secret123")
+        self.assertEqual(raw["github"]["repos"], "a/b,c/d")
+        # SSRF scheme guard
+        with self.assertRaises(integrations.IntegrationError):
+            integrations._clean_base_url("file:///etc/passwd")
+        self.db.delete_user_integration(admin["id"], "github")
+        self.assertEqual(self.db.get_user_integrations(admin["id"]), {})
+
 
 if __name__ == "__main__":
     unittest.main()

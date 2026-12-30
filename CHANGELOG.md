@@ -2,6 +2,12 @@
 
 All notable changes to **Work Studio** are documented in this file.
 
+## [v0.7.0] - 2026-12-30
+### Added
+- **Data Source Configuration Center (Zero-Code UI Setup)**: New **配置中心** modal lets any open-source or team user configure their own **GitHub**, **ZenTao (REST API v1)**, and **Jenkins (Basic Auth REST API)** directly in the browser—no code edits, CLI tools, or environment variables required.
+- **GitHub Integration (10th Data Source)**: Built-in zero-dependency GitHub REST API v3 adapter tracking PRs awaiting your review (surfaced in Blockers), assigned Issues/PRs, and recent GitHub Actions CI runs for monitored repos.
+- **Per-User SQLite Integration Isolation**: New `user_integrations` table stores credentials isolated per user with secret masking (`hasSecret`), live credential verification on save, strict `http/https` URL validation (SSRF protection), and audit log entries.
+
 ## [v0.6.1] - 2026-12-30
 ### Added
 - **Background 7-Day Trend Cache Warmup**: Daemon thread pre-warms the previous 6 days of `trend_cache` ~1.5s after boot so first clicks on **近 7 天** or **一键周报** respond in `<50ms`.

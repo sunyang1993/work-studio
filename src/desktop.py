@@ -26,9 +26,10 @@ from codex_card import codex
 from feishu_card import feishu
 from company_mail import mailbox, connect as connect_mail, _Problem as MailProblem
 import imap_mail
+import integrations
 
-SOURCES={'antigravity':antigravity,'feishu':feishu,'mail':mailbox,'orca':orca,'paseo':paseo,'claude':claude,'zentao':zentao,'jenkins':jenkins}
-TTL={'antigravity':45,'feishu':150,'mail':180,'orca':25,'paseo':25,'claude':25,'zentao':150,'jenkins':55}
+SOURCES={'antigravity':antigravity,'feishu':feishu,'mail':mailbox,'orca':orca,'paseo':paseo,'claude':claude,'zentao':zentao,'jenkins':jenkins,'github':integrations.github_from_env}
+TTL={'antigravity':45,'feishu':150,'mail':180,'orca':25,'paseo':25,'claude':25,'zentao':150,'jenkins':55,'github':90}
 FAIL={'state':'error','headline':'读取失败','detail':'请检查本机数据源或权限','attention':0,'items':[]}
 
 
@@ -49,7 +50,7 @@ def _empty_activity(day):
 def _empty_services(user, mail_card):
     now = now_ms()
     blank = lambda title: dict(state='empty', headline='暂无数据', detail=f'等待 {user["displayName"]} 上报或配置', attention=0, items=[], checked=now)
-    svcs = {k: blank(k) for k in ('codex', 'feishu', 'orca', 'antigravity', 'paseo', 'claude', 'zentao', 'jenkins')}
+    svcs = {k: blank(k) for k in ('codex', 'feishu', 'orca', 'antigravity', 'paseo', 'claude', 'zentao', 'jenkins', 'github')}
     svcs['mail'] = mail_card
     return svcs
 
@@ -63,9 +64,30 @@ class Board:
         self.lock=threading.Lock()
         self.cache={}
         self.user_mail_cache={}
+        self.user_int_cache={}
         self.trend_cache={}
         if self.adapters is SOURCES:
             threading.Thread(target=self._warmup_trend, daemon=True).start()
+
+    def _user_integration_card(self, user, source, force=False):
+        if not user or source not in ('github', 'zentao', 'jenkins'):
+            return None
+        cfgs = self.db.get_user_integrations(user['id'], mask_secrets=False)
+        cfg = cfgs.get(source)
+        if not cfg:
+            return None
+        key = (user['id'], source)
+        now_m = time.monotonic()
+        cached = self.user_int_cache.get(key)
+        if cached and not force and now_m - cached[0] < TTL.get(source, 90):
+            return dict(cached[1])
+        try:
+            card = integrations.fetch_integration(source, cfg)
+        except integrations.IntegrationError as exc:
+            lbl = {'github': 'GitHub', 'zentao': '禅道', 'jenkins': 'Jenkins'}[source]
+            card = dict(state='error', headline=f'{lbl} 连接失败', detail=str(exc), attention=0, items=[], checked=now_ms())
+        self.user_int_cache[key] = (now_m, card)
+        return dict(card)
 
     def _warmup_trend(self):
         try:
@@ -96,6 +118,10 @@ class Board:
     def refresh_source(self, name, user=None, day=None):
         if name == 'mail':
             return self.check_mail(user=user)
+        if user and name in ('github', 'zentao', 'jenkins'):
+            uc = self._user_integration_card(user, name, force=True)
+            if uc is not None:
+                return uc
         today = local_day(now_ms())
         day = day or today
         if user and not user.get('useLocalHost'):
@@ -215,6 +241,10 @@ class Board:
                 for k, v in snap['services'].items():
                     if k != 'mail' and isinstance(v, dict):
                         svcs[k] = v
+            for src in ('github', 'zentao', 'jenkins'):
+                uc = self._user_integration_card(user, src, force=force)
+                if uc is not None:
+                    svcs[src] = uc
             return dict(activity=act, services=svcs, machines=snap.get('machines', []), at=now_ms())
 
         historical=day!=today and self.adapters is SOURCES
@@ -242,6 +272,10 @@ class Board:
                 ucard = self._user_imap_card(user, force=force)
                 if ucard is not None:
                     services['mail'] = ucard
+                for src in ('github', 'zentao', 'jenkins'):
+                    uc = self._user_integration_card(user, src, force=force)
+                    if uc is not None:
+                        services[src] = uc
             snap_m = (self.db.get_snapshot(user['id'], day) or {}).get('machines', []) if user else []
             report=dict(activity=activity,services=services,machines=snap_m,at=now_ms())
             if self.adapters is SOURCES:
@@ -501,6 +535,41 @@ class Request(BaseHTTPRequestHandler):
                 self._send_bytes(400, str(exc).encode('utf-8'))
             return
 
+        # Per-user Data Source Configuration Center (GitHub / ZenTao / Jenkins)
+        if kind == 'api/integrations/save' and self.headers.get('X-Studio-Connect') == 'integrations':
+            try:
+                body = self._read_json_body(8192)
+                src = str(body.get('source') or '').strip()
+                cfg = body.get('config') or {}
+                if src not in ('github', 'zentao', 'jenkins') or not isinstance(cfg, dict):
+                    raise AuthError('无效的数据源配置参数')
+                existing = server.db.get_user_integrations(user['id'], mask_secrets=False).get(src) or {}
+                merged = dict(cfg)
+                for sk in ('token', 'password', 'apiToken'):
+                    if not str(merged.get(sk) or '').strip() and existing.get(sk):
+                        merged[sk] = existing[sk]
+                card = integrations.fetch_integration(src, merged)
+                server.db.set_user_integration(user['id'], src, merged)
+                server.board.user_int_cache[(user['id'], src)] = (time.monotonic(), card)
+                server.db.log_audit(user['username'], 'integration_save', src, self._client_ip(), '保存并验证数据源配置')
+                self._send_json(200, {'ok': True, 'source': src, 'card': card, 'configs': server.db.get_user_integrations(user['id'], mask_secrets=True)})
+            except (AuthError, integrations.IntegrationError, ValueError) as exc:
+                self._send_bytes(400, str(exc).encode('utf-8'))
+            return
+
+        if kind == 'api/integrations/delete' and self.headers.get('X-Studio-Connect') == 'integrations':
+            try:
+                body = self._read_json_body(2048)
+                src = str(body.get('source') or '').strip()
+                server.db.delete_user_integration(user['id'], src)
+                server.board.user_int_cache.pop((user['id'], src), None)
+                server.db.log_audit(user['username'], 'integration_del', src, self._client_ip(), '清除自定义数据源配置')
+                card = server.board.refresh_source(src, user=user)
+                self._send_json(200, {'ok': True, 'source': src, 'card': card, 'configs': server.db.get_user_integrations(user['id'], mask_secrets=True)})
+            except (AuthError, ValueError) as exc:
+                self._send_bytes(400, str(exc).encode('utf-8'))
+            return
+
         # Local Markdown Report Archive (local host users only, strictly inside Path.home())
         if kind == 'api/save-report' and self.headers.get('X-Studio-Connect') == 'report':
             if not user.get('useLocalHost'):
@@ -626,6 +695,9 @@ class Request(BaseHTTPRequestHandler):
                 return
             self._send_json(200, {'logs': server.db.list_audit(60)})
             return
+        if kind == 'api/integrations' and self.headers.get('X-Studio-Read') == '1':
+            self._send_json(200, {'configs': server.db.get_user_integrations(user['id'], mask_secrets=True)})
+            return
         if kind == 'report' and self.headers.get('X-Studio-Read') == '1':
             match=re.fullmatch(r'day=(\d{4}-\d{2}-\d{2})&force=([01])',url.query)
             if not match or match[1]>local_day(now_ms()):
@@ -640,7 +712,7 @@ class Request(BaseHTTPRequestHandler):
             return
         if kind == 'refresh-source' and self.headers.get('X-Studio-Read') == '1':
             m=re.fullmatch(r'name=([a-z]+)(?:&day=(\d{4}-\d{2}-\d{2}))?',url.query)
-            if not m or m[1] not in ('codex','feishu','mail','orca','paseo','claude','antigravity','zentao','jenkins'):
+            if not m or m[1] not in ('codex','feishu','mail','orca','paseo','claude','antigravity','zentao','jenkins','github'):
                 self.send_error(400)
                 return
             card=server.board.refresh_source(m[1],user=user,day=m[2])
