@@ -161,7 +161,7 @@ class Board:
                 for k, v in snap['services'].items():
                     if k != 'mail' and isinstance(v, dict):
                         svcs[k] = v
-            return dict(activity=act, services=svcs, at=now_ms())
+            return dict(activity=act, services=svcs, machines=snap.get('machines', []), at=now_ms())
 
         historical=day!=today and self.adapters is SOURCES
         with self.lock, futures.ThreadPoolExecutor(max_workers=8) as pool:
@@ -188,7 +188,8 @@ class Board:
                 ucard = self._user_imap_card(user, force=force)
                 if ucard is not None:
                     services['mail'] = ucard
-            report=dict(activity=activity,services=services,at=now_ms())
+            snap_m = (self.db.get_snapshot(user['id'], day) or {}).get('machines', []) if user else []
+            report=dict(activity=activity,services=services,machines=snap_m,at=now_ms())
             if self.adapters is SOURCES:
                 services['codex']=_codex_card(activity,self.replay if historical else self.collector)
                 if activity:

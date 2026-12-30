@@ -973,6 +973,39 @@ html[data-theme="dark"] .week-day.current{background:#0f253b;border-color:#38bdf
 .audit-row.warn{border-color:#ef444466}
 @media(max-width:720px){.u-form{grid-template-columns:1fr 1fr}.u-pw-form{grid-template-columns:1fr}}
 
+
+/* v060: Decluttered 3D Controls, Live Ticker, Blocker Wait Timer, Top 3 Pin, Cmd+K & Report Tabs */
+.cam-select{min-height:32px!important;height:32px;padding:3px 10px!important;border-radius:18px!important;font-size:12px!important;font-weight:600;background:#091322d8!important;color:#cde0f4!important;border:1px solid #38bdf844!important;backdrop-filter:blur(8px);cursor:pointer}
+.scene:not([data-mode3d="true"]) .cam-select{display:none}
+.live-ticker{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;pointer-events:none;display:none;align-items:center;gap:7px;max-width:min(62%,480px);padding:4px 12px;border-radius:14px;background:#081220d4;border:1px solid #38bdf833;backdrop-filter:blur(8px);font:500 11.5px/1.3 ui-monospace,"SFMono-Regular",Menlo,monospace;color:#bfe0fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-ticker:before{content:"";width:6px;height:6px;border-radius:50%;background:#10d9a0;box-shadow:0 0 6px #10d9a0;flex:none}
+.scene[data-mode3d="true"] .live-ticker:not(:empty){display:flex}
+@media(max-width:860px){.live-ticker{display:none!important}}
+#cmdKBtn{min-height:36px;padding:5px 10px;font:600 12.5px/1 ui-monospace,"SFMono-Regular",Menlo,monospace;letter-spacing:.03em}
+.task-group.pinned .task-heading:before{background:#38bdf8}
+.wait-badge{font-size:11px;font-weight:650;padding:1px 5px;border-radius:5px;background:#33230f;color:#fcd34d;margin-left:4px}
+.wait-badge.urgent{background:#3f1419;color:#fda4af;border:1px solid #ef444466}
+html:not([data-theme="dark"]) .wait-badge{background:#ffefd5;color:#8c480b}
+html:not([data-theme="dark"]) .wait-badge.urgent{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
+.task-ops button.pinned-on{color:#38bdf8;border-color:#38bdf888}
+.report-tabs{display:flex;gap:6px;margin:10px 0 10px;flex-wrap:wrap}
+.report-tabs button{min-height:32px;padding:4px 12px;font-size:13px;border-radius:8px}
+.report-tabs button[aria-pressed=true]{background:var(--pine);color:#04111d;border-color:var(--pine);font-weight:700}
+html:not([data-theme="dark"]) .report-tabs button[aria-pressed=true]{color:#fff}
+#cmdKDialog{padding:0;width:min(94vw,620px);overflow:hidden;border-radius:16px}
+.cmdk-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#cmdKInput{flex:1;border:0;background:transparent;color:var(--ink);font-size:15px;outline:none;min-height:32px}
+.cmdk-head kbd{font:600 11px/1 ui-monospace,monospace;padding:4px 7px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
+.cmdk-list{max-height:54dvh;overflow:auto;padding:6px}
+.cmdk-item{width:100%;display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;padding:9px 12px;border:0;border-radius:9px;background:transparent;min-height:42px;font-size:13.5px}
+.cmdk-item:hover,.cmdk-item.active{background:var(--tint);color:var(--ink)}
+.cmdk-item.active{box-shadow:inset 3px 0 var(--pine)}
+.cmdk-src{font-size:11.5px;font-weight:650;padding:2px 7px;border-radius:6px;background:var(--tint);color:var(--pine);text-align:center;white-space:nowrap}
+.cmdk-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.cmdk-sub{font-size:12px;color:var(--muted);white-space:nowrap}
+.cmdk-foot{display:flex;justify-content:space-between;padding:9px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.signal.node-pill{border-color:#38bdf844;color:#7dd3fc}
+
 </style>
 </head>
 <body>
@@ -1003,7 +1036,7 @@ html[data-theme="dark"] .week-day.current{background:#0f253b;border-color:#38bdf
     <input id="date" type="date" aria-label="回放日期" hidden>
     <button id="sync" class="square" aria-label="立即刷新" title="立即刷新" hidden><svg class="ic"><use href="#refresh"/></svg></button>
     <button id="back" hidden>查看快照</button>
-    <button id="dailyReportBtn" type="button" title="生成今日 Markdown 工作日报">日报</button><button id="notifyBtn" type="button" aria-pressed="true" title="新阻塞事项桌面/声音提醒">提醒</button><button id="goLive" hidden>回到实时</button>
+    <button id="cmdKBtn" type="button" title="全局跨源搜索与快捷指令 (⌘K)">⌘K</button><button id="dailyReportBtn" type="button" title="生成今日日报 / 一键周报">日报</button><button id="notifyBtn" type="button" aria-pressed="true" title="新阻塞事项桌面/声音提醒">提醒</button><button id="goLive" hidden>回到实时</button>
     <span id="note" role="status"></span>
   </div>
  </div>
@@ -1624,21 +1657,21 @@ html[data-theme="dark"] .week-day.current{background:#0f253b;border-color:#38bdf
      <canvas id="studio3d" aria-hidden="true"></canvas><div class="hud-frame" aria-hidden="true"><span class="hud-c tl"></span><span class="hud-c tr"></span><span class="hud-c bl"></span><span class="hud-c br"></span><span class="hud-status" id="hudStatus">DIGITAL TWIN // LIVE</span></div>
      <div class="tagtime"><svg class="ic"><use href="#time"/></svg><span id="period"></span></div>
      <div class="scene-controls">
-      <div class="cam-presets" id="camPresets" role="group" aria-label="3D 机位预设">
-       <button type="button" data-cam="overview" aria-pressed="true">全景</button>
-       <button type="button" data-cam="core">主核</button>
-       <button type="button" data-cam="rack">机柜</button>
-       <button type="button" data-cam="top">俯视</button>
-      </div>
-      <button type="button" id="cruise3d" aria-pressed="false" title="开启/关闭副屏微幅自动巡航">巡航</button>
-      <button type="button" id="reset3d" title="复位 3D 视角" hidden>复位</button>
+      <select id="camSelect" class="cam-select" aria-label="3D 机位与巡航" title="切换 3D 机位 / 巡航">
+       <option value="overview">视角 · 全景</option>
+       <option value="core">视角 · 主核</option>
+       <option value="rack">视角 · 机柜</option>
+       <option value="top">视角 · 俯视</option>
+       <option value="cruise">视角 · 巡航</option>
+      </select>
       <button type="button" id="view3d" aria-label="切换 3D / 2D 视图" aria-pressed="true" title="切换 3D 仿真 / 2D 插画">3D</button>
       <button type="button" id="effects" aria-label="暂停场景动画" aria-pressed="false" title="暂停场景动画">
        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path id="effectsIcon" d="M8 6v12M16 6v12"/></svg><span>动画</span>
       </button>
      </div>
      <div class="hud-tip" id="hudTip" hidden></div>
-     <div class="hint3d" id="hint3d">点击 3D 实体查看 · 拖拽旋转 · 滚轮缩放</div>
+     <div class="live-ticker" id="liveTicker" aria-live="off"></div>
+     <div class="hint3d" id="hint3d">点击 3D 实体 · 拖拽旋转 · 双击复位</div>
      <button class="spot mac" data-zone="mac"><span><i></i>Mac 桌面<b></b></span></button>
      <button class="spot main" data-zone="main"><span><i></i>主会话<b></b></span></button>
      <button class="spot sub" data-zone="sub"><span><i></i>子代理<b></b></span></button>
@@ -1723,8 +1756,12 @@ html[data-theme="dark"] .week-day.current{background:#0f253b;border-color:#38bdf
   </div>
 </dialog>
 <dialog id="dailyDialog" aria-labelledby="dailyTitle">
-  <div class="dialog-title"><h2 id="dailyTitle">今日工作日报 · Markdown</h2><button class="square" id="closeDaily" aria-label="关闭"><svg class="ic"><use href="#x"/></svg></button></div>
-  <p id="dailyMeta">基于本机只读汇总生成，可直接编辑、复制或导出 .md 归档。</p>
+  <div class="dialog-title"><h2 id="dailyTitle">工作复盘与汇报 · Markdown</h2><button class="square" id="closeDaily" aria-label="关闭"><svg class="ic"><use href="#x"/></svg></button></div>
+  <div class="report-tabs" role="tablist" aria-label="汇报模板">
+    <button type="button" id="tplExternal" role="tab" aria-pressed="true">对外汇报版</button>
+    <button type="button" id="tplPersonal" role="tab" aria-pressed="false">个人复盘版</button>
+    <button type="button" id="tplWeekly" role="tab" aria-pressed="false">一键周报（近7天）</button>
+  </div>
   <textarea id="dailyText" rows="15" spellcheck="false" aria-label="日报 Markdown 内容"></textarea>
   <div class="dialog-foot">
     <span id="dailyStatus" role="status"></span>
@@ -1733,6 +1770,14 @@ html[data-theme="dark"] .week-day.current{background:#0f253b;border-color:#38bdf
       <button type="button" id="copyDaily" class="solid">复制 Markdown</button>
     </div>
   </div>
+</dialog>
+<dialog id="cmdKDialog" aria-label="全局跨源搜索与快捷指令">
+  <div class="cmdk-head">
+    <input id="cmdKInput" type="search" placeholder="搜索 9 个数据源（单号/会话/群名/邮件）或输入指令（日报、周报、机柜、巡航…）" autocomplete="off" spellcheck="false">
+    <kbd>ESC</kbd>
+  </div>
+  <div id="cmdKList" class="cmdk-list" role="listbox"></div>
+  <div class="cmdk-foot"><span>↑↓ 选择 · Enter 执行</span><span id="cmdKCount"></span></div>
 </dialog>
 <dialog id="diagnostics" aria-labelledby="diagnostic-name">
   <div class="dialog-title"><h2 id="diagnostic-name">数据读取情况</h2><button class="square" id="dismiss-diagnostic" aria-label="关闭"><svg class="ic"><use href="#x"/></svg></button></div>
@@ -1836,26 +1881,39 @@ A.textContent=i==="mail"&&y.state==="permission"?"企业微信错误码 "+(y.err
 function getSnoozed(){try{let d=JSON.parse(localStorage.getItem(SNOOZE_KEY)||"{}"),now=Date.now(),out={};for(let[k,v]of Object.entries(d))if(v>now)out[k]=v;return out}catch{return{}}}
 function addSnooze(k){let d=getSnoozed();d[k]=Date.now()+72e5;try{localStorage.setItem(SNOOZE_KEY,JSON.stringify(d))}catch{}}
 function clearSnooze(){try{localStorage.removeItem(SNOOZE_KEY)}catch{}}
+function pinKey(){return "ws_pins_"+L(Date.now())}
+function getPins(){try{let a=JSON.parse(localStorage.getItem(pinKey())||"[]");return Array.isArray(a)?a.slice(0,3):[]}catch{return[]}}
+function togglePin(tk){let a=getPins(),i=a.indexOf(tk);i>=0?a.splice(i,1):(a.unshift(tk),a=a.slice(0,3));try{localStorage.setItem(pinKey(),JSON.stringify(a))}catch{}}
+function waitLabel(ms){if(!Number.isFinite(ms)||ms<=0)return null;let m=Math.max(1,Math.floor((Date.now()-ms)/6e4));return{text:m>=60?`已等 ${Math.floor(m/60)}h${m%60?m%60+"m":""}`:`已等 ${m}m`,urgent:m>=10}}
 function taskKey(f,u,l){return f+":"+(u?.copyId||u?.ref||l)}
-function Ve(t,e,{open:n,locate:o,inspectIssues:s,offline:i,stamp:a}){t.classList.add("tasks");let sn=getSnoozed(),snCount=0;for(let r of e){if(!r.items.length&&!r.more)continue;let c=V("section","task-group "+r.key),d=V("h3","task-heading",r.title);if(r.items.length&&d.append(V("span","",String(r.items.length))),r.key==="mentions"&&d.append(V("small","","按会话 · 不代表未读")),r.more){let f=V("button","all-tickets","查看全部 "+r.more+" 项 ›");f.onclick=()=>n("zentao"),d.append(f)}c.append(d);let visItems=r.items.filter(({k:f,o:u,title:l})=>{let tk=taskKey(f,u,l);if(sn[tk]){snCount++;return!1}return!0});
+function Ve(t,e,{open:n,locate:o,inspectIssues:s,offline:i,stamp:a}){t.classList.add("tasks");let sn=getSnoozed(),pins=getPins(),snCount=0;
+let pinnedItems=[];
+for(let grp of e)for(let it of grp.items){let tk=taskKey(it.k,it.o,it.title);if(pins.includes(tk)&&!sn[tk])pinnedItems.push({...it,_grp:grp.key})}
+let groups=pinnedItems.length?[{key:"pinned",title:"今日聚焦 Top 3",items:pinnedItems},...e]:e;for(let r of groups){if(!r.items.length&&!r.more)continue;let c=V("section","task-group "+r.key),d=V("h3","task-heading",r.title);if(r.items.length&&d.append(V("span","",String(r.items.length))),r.key==="mentions"&&d.append(V("small","","按会话 · 不代表未读")),r.more){let f=V("button","all-tickets","查看全部 "+r.more+" 项 ›");f.onclick=()=>n("zentao"),d.append(f)}c.append(d);let visItems=r.items.filter(({k:f,o:u,title:l})=>{let tk=taskKey(f,u,l);if(r.key!=="pinned"&&pins.includes(tk))return!1;if(sn[tk]){snCount++;return!1}return!0});
 if(!visItems.length&&!r.more)continue;
 if(r.items.length){let sp=d.querySelector("span");if(sp)sp.textContent=String(visItems.length)}
 for(let{k:f,o:u,title:l,tag:m,stamp:g}of visItems){
   let wrap=V("div","task-row-wrap"),_=f==="logs"?null:Me(f,u.url),D=V(_?"a":"button","task-item");
   _?(D.href=_,D.target="_blank",D.rel="noopener noreferrer",D.referrerPolicy="no-referrer"):f==="logs"?D.onclick=s:f==="codex"&&u.sessionId!=null?D.onclick=()=>o(u):D.onclick=()=>n(f,u.title?{group:u.group,query:u.ref||u.title}:{}),D.title=l;
-  let x=V("span","task-text");x.append(V("strong","",l),V("small","",(kt[f]||"本机日志")+" · "+(f==="logs"&&a?"检查于 "+T(a):g)+(u.ref&&f==="zentao"?" · "+u.ref:"")));
+  let tk=taskKey(f,u,l),isPin=pins.includes(tk);
+  let x=V("span","task-text"),metaEl=V("small","",(kt[f]||"本机日志")+" · "+(f==="logs"&&a?"检查于 "+T(a):g)+(u.ref&&f==="zentao"?" · "+u.ref:""));
+  if((r.key==="blocked"||u?._grp==="blocked")&&(u?.attentionAt||u?.at)){let wl=waitLabel(u.attentionAt||u.at);if(wl)metaEl.append(V("span","wait-badge"+(wl.urgent?" urgent":""),wl.text))}
+  x.append(V("strong","",l),metaEl);
   let k=f==="logs"?V("span","local-log","!"):Tt(f);D.append(k,x,V("span","task-tag",m||"详情"),V("span","task-arrow",_?"↗":"›"));
   let ops=V("div","task-ops");
+  let pinBtn=V("button",isPin?"pinned-on":"",isPin?"取消置顶":"★");pinBtn.type="button",pinBtn.title=isPin?"取消今日聚焦":"置顶到今日聚焦 Top 3";
+  pinBtn.onclick=ev=>{ev.stopPropagation(),togglePin(tk),gt()};ops.append(pinBtn);
   if(u?.copyId){
     let cp=V("button","","复制");cp.type="button",cp.title=f==="codex"?"复制 codex resume 恢复命令":"复制会话 ID";
     cp.onclick=async ev=>{ev.stopPropagation();let txt=f==="codex"?"codex resume "+u.copyId:u.copyId;try{await navigator.clipboard.writeText(txt),cp.textContent="已复制",setTimeout(()=>{cp.textContent="复制"},1500)}catch{cp.textContent="失败"}};
     ops.append(cp);
   }
   let snb=V("button","","2h");snb.type="button",snb.title="暂缓 2 小时再提醒";
-  snb.onclick=ev=>{ev.stopPropagation(),addSnooze(taskKey(f,u,l)),gt()};
+  snb.onclick=ev=>{ev.stopPropagation(),addSnooze(tk),gt()};
   ops.append(snb),wrap.append(D,ops),c.append(wrap);
 }t.append(c)}t.childElementCount||t.append(V("p","quiet",i?"快照内没有待办记录。":"当前没有需要处理的事项。"));
-if(snCount){let sb=V("div","snooze-bar"),rb=V("button","","恢复全部");rb.type="button",rb.onclick=()=>{clearSnooze(),gt()},sb.append(V("span","","已暂缓 "+snCount+" 项（2 小时后自动恢复）"),rb),t.append(sb)}}function _n(t){let e=[];for(let n of["codex","orca","paseo","feishu","zentao","jenkins","mail","antigravity","claude"]){let o=t[n],s=Ut(o),i=c=>s.filter(d=>d.group===c).length,a="",r="normal";if(Ue(o))a="未知",r="warn";else if(o.state==="permission"||o.connect)a=o.connect||o.errorCode===851008?o.headline:"待开通",r="warn";else if(n==="codex"||n==="antigravity"){let c=i("recent"),d=i("attention");d?(a=d+" 待处理"+(c?" · "+c+" 活跃":""),r="hot"):(c||n==="codex")&&(a=c+" 活跃")}else n==="orca"||n==="paseo"||n==="claude"?o.attention?(a=o.attention+" 待处理",r="hot"):i("running")&&(a=o.headline):n==="mail"?/^0 封/.test(o.headline)||(a=o.headline):n==="feishu"?i("mention")&&(a=o.headline):n==="zentao"?(o.attention||s.length)&&(a=(o.attention||s.length)+" 待办"):n==="jenkins"&&(i("failed")?(a=i("failed")+" 失败",r="hot"):i("running")&&(a=i("running")+" 构建中"));o?.state==="partial"&&(a=a&&!/^0/.test(a)?a+" · 不完整":"不完整",r="warn"),a&&e.push({k:n,text:a,tone:r})}return e}function Ye(t,e,n,o,s,i){let a=t.contains(document.activeElement)?document.activeElement.dataset.signal:null,r=t.scrollLeft;if(t.replaceChildren(),n.length||i){let c=V("button","signal warn",i?"连接中断 · 重试":n[0].label+(n.length>1?" 等 "+n.length+" 项":"")+" · 查看原因");c.dataset.signal="logs",c.onclick=s,t.append(c)}for(let{k:c,text:d,tone:f}of _n(e)){let u=V("button","signal "+f);u.dataset.signal=c,u.append(Tt(c),V("span","",c==="mail"?"邮箱":kt[c]),V("strong","",d)),u.onclick=()=>o(c),u.title=e[c]?.detail||kt[c],t.append(u)}t.childElementCount||t.append(V("span","quiet","当前没有新动态")),t.scrollLeft=r,a&&Array.from(t.children).find(c=>c.dataset.signal===a)?.focus({preventScroll:!0})}var I=window.workStudioNative,p=t=>document.getElementById(t),C=(t,e="",n="")=>{let o=document.createElement(t);return o.className=e,o.textContent=n,o},E=(t,e)=>p(t).textContent=e,Yt=(t,e)=>t.setAttribute("aria-pressed",String(e)),Xt=t=>t==null?"—":t.toLocaleString("zh-CN"),ze=(t,e)=>T(t)+" – "+T(e),fe=we(qt),zn="演示数据",zt={},ee={mac:"Mac 桌面",main:"主会话",sub:"子代理"},w=fe,at=Math.max(0,fe.rows.length-2),it="mac",yt="details",nt=!1,Y=!1,$t=null,ot=null,qe=null,ut=L(Date.now()),Qt="",St=0,Vt=()=>w.rows[at],ne=t=>w.sample||!!w.summary[t]?.files,pe=t=>!w.sample&&!!(w.summary[t]?.errors||w.summary[t]?.skippedRows),Ft=(t,e)=>!ne(t)||e==null||!e&&pe(t)?null:e,Qe=()=>!!(I?.live||zt.ai||zt.mac),Nt=()=>!!(I?.live||zt.ai?.root||zt.mac?.root),mt=()=>ut===L(Date.now()),qn={started:"回合开始",finished:"回合结束",aborted:"回合中断",ask:"发起提问",reply:"收到回应",tool:"调用工具"};function te(t){E("error",t),p("settings").open||(p("warning").hidden=!t,E("warning",t))}function xt(){$t!==null&&clearInterval($t),$t=null}function _t(t,e=!1){xt(),Y=e,nt=t===-1,nt||(at=Math.max(0,Math.min(w.rows.length-1,t))),gt()}function Kt(t,e,n=0){let o=C("div","row"),s=C("div",n?"meter":"rule");if(n){let i=C("i");i.style.width=100*e/n+"%",s.append(i)}return o.append(C("span","",t),s,C("b","",Xt(e))),o}function Xe(t,e){let n=C("div","title-row");return n.append(C("h3","",t),C("small","",e)),n}function ue(t){return w.titles?.[Number(t.id)]||ee[t.role]+" "+t.id.slice(-6)}function jn(t,e,n,o){let s=p("inspector"),i=s.classList.contains("tasks")?s.scrollTop:0;s.classList.remove("tasks"),s.replaceChildren();let a=o.filter(x=>x.attention),r=t.main.aborted+t.sub.aborted,c=w.sample?r:a.length,d=I?je[0]?.items.length:c,f=I&&(ht||["codex","jenkins","paseo","orca"].some(x=>!It[x]||["error","partial"].includes(It[x].state)));E("count",d?d+" 阻塞":f?"?":""),p("count").setAttribute("aria-label",f?"部分阻塞状态未知":d+" 项阻塞"),p("count").title=f?"部分阻塞状态未知":"当前阻塞中的事项（下方列表含全部待办分类）";for(let x of["details","alerts"])Yt(p(x),yt===x);let u=C("div","queue"),l=x=>s.append(C("p","footnote",x));if(yt==="alerts"){if(I){Ve(s,je,{open:be,locate:En,inspectIssues:ge,offline:!I.live,stamp:St}),s.scrollTop=i;return}if(s.append(Xe("Codex 待处理",w.sample?"回放记录":"截至 "+T(n))),!ne("ai")){l("未读取到 Codex 日志，暂时无法判断待处理状态。");return}if(w.sample){for(let[x,k]of w.rows.entries())if(!(!nt&&x!==at)){for(let h of["main","sub"])if(k[h].aborted){let st=C("button");st.append(C("b","",ee[h]),C("span","flag",k[h].aborted+" 次中断"),C("small","",ze(k.at,k.at+6e5)),C("small","","查看时段 ›")),st.onclick=()=>{it=h,yt="details",_t(x)},u.append(st)}}c||s.append(C("p","quiet","这段快照没有回合中断记录。")),s.append(u),l("快照只保留中断次数。连接 Codex 后，可查看当日提问和中断后是否有后续回应。");return}a.length||s.append(C("p","quiet","在已读取的当日记录里，没有尚未回应的提问或未恢复的中断。"));for(let x of a){let k=C("button");k.append(C("b","",ue(x)),C("span","flag",x.attention==="ask"?"等待回应":"中断待核实"),C("small","",T(x.attentionAt)+" 发起"),C("small","","定位时段 ›")),k.onclick=()=>{it=x.role,yt="details",_t(Math.floor((x.attentionAt-w.rows[0].at)/6e5))},u.append(k)}s.append(u),l("按当日记录推断，新的回合、回答或结束会清除提醒。请回原会话处理。");return}s.append(Xe(ee[it],it==="mac"?"Computer History":"Codex"));let m=C("div","metric"),g=it==="mac",_=t[it],D=g?Ft("mac",Pt(t)):Ft("ai",_.calls);if(D==null){let x=pe(g?"mac":"ai")?"日志不完整，此时段数据未知":ne(g?"mac":"ai")?"此时段暂无记录":I?"当前日期暂无记录":"尚未读取记录";if(s.append(C("h3","missing-state",x)),g&&!nt){let k=w.rows.reduce((h,st,lt)=>st.desk&&(h===-1||Math.abs(at-lt)<Math.abs(at-h))?lt:h,-1);if(k!==-1){let h=w.rows[k].at,st=C("button","nearest","查看有记录的时段　"+ze(h,h+6e5)+" ›");st.onclick=()=>_t(k),s.append(st)}}l(g?"未采集的时段不计为空闲。桌面记录取决于本机的观察设置。":"没有当天的数据，暂时无法判断调用状态。");return}if(m.append(C("b","",Xt(D)),C("span","",g?"条桌面事件":"次工具调用")),s.append(m),pe(g?"mac":"ai")&&s.append(C("small","","本次日志不完整，仅统计可读记录。")),g){let x=t.apps.map((k,h)=>[Gt[h],k]).sort((k,h)=>h[1]-k[1]).filter(k=>k[1]);for(let[k,h]of x)s.append(Kt(k==="Google Chrome"?"Chrome":k,h,x[0][1]));l("事件数包含点击、输入和窗口变化，不能代表工作时长。")}else{if(s.append(Kt("有调用的会话",_.unique??_.sessions.size),Kt("回合开始",_.started),Kt("回合结束",_.finished),Kt("回合中断",_.aborted)),!w.sample){u.classList.add("session-log");for(let x of o.filter(k=>k.role===it&&k.at>=e)){let k=C("button");k.title=ue(x),k.dataset.session=String(Number(x.id)),k.append(C("b","",ue(x)),C("span","",qn[x.action]),C("small","",T(x.at)+" · "+x.calls+" 次调用"),C("small","","查看时段 ›")),k.onclick=()=>_t(Math.floor((x.at-w.rows[0].at)/6e5)),u.append(k)}u.childElementCount&&s.append(u)}l("回合可能跨时段。工具调用计发起次数，不代表执行成功。")}}var Et=document.querySelector(".scene"),Bt=!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;function tn(){Et.dataset.paused=String(Bt);let t=Bt?"播放场景动画":"暂停场景动画";p("effects").setAttribute("aria-label",t),p("effects").title=t,Yt(p("effects"),Bt),p("effectsIcon").setAttribute("d",Bt?"M7 5L18 12L7 19Z":"M8 6v12M16 6v12");window.__studio3d?.setPaused(Bt)}p("effects").onclick=()=>{Bt=!Bt,tn()};tn();function Tn(t,e,n,o){let s=St>=e&&St<n?St:e,[i,a]=T(s).split(":").map(Number);Et.dataset.light=i<5||i>=19?"night":i<8?"dawn":i<17?"day":"dusk",Et.dataset.overview=String(nt),Et.style.setProperty("--hour-turn",i%12*30+a/2+"deg"),Et.style.setProperty("--minute-turn",a*6+"deg");for(let[d,f]of Object.entries(o)){let u=p("loft-"+d),l=f==null?"missing":f?f<(d==="mac"?12:6)?"low":f<(d==="mac"?60:30)?"medium":"high":"idle";u.dataset.level=l}let r=t.apps.indexOf(Math.max(...t.apps)),c=["AGY","Chrome","ChatGPT","Orca","飞书","Ego","其他"];p("loft-app")&&E("loft-app",o.mac&&!nt?c[r]:"")}function me(t){if(!w?.rows?.length)return;let e=t.attentionAt??t.at;if(!Number.isFinite(e)||L(e)!==L(w.rows[0].at))return;it=t.desktop?"mac":t.role?"sub":"main",yt="details",_t(Math.floor((e-w.rows[0].at)/6e5));let n=t.sessionId&&p("inspector").querySelector('[data-session="'+t.sessionId+'"]');n?(n.classList.add("pointed"),n.focus({preventScroll:!0}),n.scrollIntoView?.({block:"nearest"})):Et.scrollIntoView?.({block:"nearest"})}function gt(){let{rows:t,sample:e}=w,n=nt?w.all:Vt(),o=nt?t[0].at:n.at,s=(nt?t.at(-1):n).at+6e5,i=e?s:Math.min(St+1,s);p("play").disabled=t.length<2;let a=L(o),r={mac:Ft("mac",Pt(n)),main:Ft("ai",n.main.calls),sub:Ft("ai",n.sub.calls)};E("dateTitle",a.replace("-"," 年 ").replace("-"," 月 ")+" 日"),E("period",ze(o,s)),E("mode",e?zn:Y&&Nt()&&mt()?"跟随最新":"本机回放"),p("health").classList.toggle("live",!e&&Nt()&&!w.warnings&&!Object.values(w.summary).some(u=>u?.errors)),E("health",e?"离线快照":Nt()?"每 30 秒更新":"已导入文件"),p("date").hidden=e||!!I&&!I.live,p("sync").hidden=e||!Nt(),p("back").hidden=e||!!I,p("goLive").hidden=!Qe(),Yt(p("goLive"),Y&&!e&&mt()),E("goLive",e?"返回本机":mt()&&Nt()?"跟随最新":"最新时段");let c=!!(I?.live&&Y&&mt()&&!ht);if(I){E("health",ht?"连接中断":I.live?"本机自动同步":"本机快照"),p("health").classList.toggle("live",I.live&&!ht);let u=nt?"已采集时段汇总":a.slice(5).replace("-","/")+" "+T(o)+"–"+(T(s)==="00:00"?"24:00":T(s));E("mode",ht?"数据未更新":(I.live?"回放 ":"快照 ")+u),p("mode").hidden=c,E("goLive",c?"实时跟随中":"回到实时"),p("goLive").title=c?"暂停跟随，查看当前时段":"返回今天最新时段",Yt(p("goLive"),c),E("note",(I.live?"上次读取 ":"采集于 ")+T(St))}else ot||E("note",e?"点击工位看明细，拖动时间轴回放":"上次读取 "+T(St));p("date").value=ut,p("date").max=L(Date.now()),ie.render(),E("macTotal",Xt(r.mac)),E("callTotal",Xt(Ft("ai",Ot(n))));let d=t.filter(u=>u.desk).length;E("coverage","桌面记录覆盖 "+d+" / "+t.length+" 格"),Tn(n,o,s,r);for(let u of document.querySelectorAll("[data-zone]")){let l=u.dataset.zone,m=r[l];Yt(u,it===l&&yt==="details"),u.querySelector("b").textContent=Xt(m);let g=u.querySelector("small");g&&(g.textContent=m===null?"无可用记录":l==="mac"?n.apps.filter(Boolean).length+" 个应用分类":(n[l].unique??n[l].sessions.size)+" 个会话有调用"),u.setAttribute("aria-label",ee[l]+"，"+(m==null?"未记录":m+(l==="mac"?" 条事件":" 次工具调用"))+"，查看明细")}let f=Pe(w.events,i,o);I&&(Ln(c),Dn(f,n,o,r)),jn(n,o,i,f);window.__studio3d?.sync({light:Et.dataset.light||"day",hour:Number(T(St>=o&&St<s?St:o).slice(0,2)),minute:Number(T(St>=o&&St<s?St:o).slice(3,5)),overview:nt,live:I?c:Y&&mt(),selected:yt==="details"?it:null,zones:{mac:{level:p("loft-mac")?.dataset.level||"idle",count:r.mac,app:p("loft-app")?.textContent||"",needs:!!he.mac},main:{level:p("loft-main")?.dataset.level||"idle",count:r.main,needs:!!he.main},sub:{level:p("loft-sub")?.dataset.level||"idle",count:r.sub,bots:n.sub.unique??n.sub.sessions?.size??0,needs:!!he.sub}},devices:{feishu:p("device-feishu")?.dataset.tone||"ok",mail:p("device-mail")?.dataset.tone||"ok",zentao:p("device-zentao")?.dataset.tone||"ok",jenkins:p("device-jenkins")?.dataset.tone||"ok",orcaRunning:Ut(It.orca).some(u=>u.group==="running"),jenkinsMineFailed:Ut(It.jenkins).some(u=>u.mine===!0&&u.group==="failed"&&!u.queued)},agents:{orca:{running:Ut(It.orca).filter(u=>u.group==="running").length,attention:It.orca?.attention||0,headline:It.orca?.headline||"未知",detail:It.orca?.detail||""},paseo:{running:Ut(It.paseo).filter(u=>u.group==="running").length,attention:It.paseo?.attention||0,headline:It.paseo?.headline||"未知",detail:It.paseo?.detail||""},antigravity:{count:Ut(It.antigravity).length,headline:It.antigravity?.headline||"未知",detail:It.antigravity?.detail||""},jenkins:{failed:Ut(It.jenkins).filter(u=>u.group==="failed").length,mineFailed:Ut(It.jenkins).filter(u=>u.mine===!0&&u.group==="failed"&&!u.queued).length,running:Ut(It.jenkins).filter(u=>u.group==="running").length,headline:It.jenkins?.headline||"未知",detail:It.jenkins?.detail||""},zentao:{p1:Ut(It.zentao).filter(u=>u.meta==="P1").length,headline:It.zentao?.headline||"未知",detail:It.zentao?.detail||""},feishu:{headline:It.feishu?.headline||"未知",detail:It.feishu?.detail||""},mail:{headline:It.mail?.headline||"未知",detail:It.mail?.detail||""}}})}var se,et={},ce=0,je=[],Ht=[],ht=!1,It={},he={};function ge(){let t=p("diagnostic-body");t.replaceChildren(),ht&&t.append(C("p","","本机连接中断，页面保留上次读取结果。请重新读取，若仍无法连接，请重新打开 Work Studio。"));for(let e of Ht){let n=C("section");n.append(C("strong","",e.label),C("p","",e.reason),C("p","","可能不完整的指标包括"+e.affected+"。"),C("p","",e.action)),t.append(n)}t.childElementCount||t.append(C("p","","本次读取未发现日志异常。")),p("diagnostics").open||p("diagnostics").showModal()}function be(t,e={}){et[t]?se.open(t,e):ge()}async function En(t){let e=t.attentionAt??t.at;if(!Number.isFinite(e)){be("codex",{query:t.title});return}if(I.live&&L(e)!==L(w.rows[0].at)){if(ut=L(e),Y=!1,!await Rt(!0))return;let n=et.codex?.items.find(o=>t.copyId?o.copyId===t.copyId:o.sessionId===t.sessionId&&o.title===t.title);if(n){me({...n,attentionAt:e});return}it=t.role?"sub":"main",yt="details",_t(Math.floor((e-w.rows[0].at)/6e5));return}me(t)}function Te(){je=Ke(It,Ht,ht),window.__checkBlockers?.(je),Ye(p("signal-items"),et,Ht,be,ge,ht),p("signals").hidden=!1,p("diagnostics").open&&ge()}function In(){document.body.classList.add("desktop"),p("hub").hidden=!0,p("expand-hub").onclick=()=>{let t=p("hub").hidden;p("hub").hidden=!t,p("expand-hub").setAttribute("aria-expanded",String(t)),p("expand-hub").firstChild.textContent=t?"收起来源 ":"全部来源 "},p("dismiss-diagnostic").onclick=()=>p("diagnostics").close(),p("retry-data").hidden=!I.live,p("retry-data").onclick=async()=>{p("retry-data").disabled=!0,E("diagnostic-status","正在读取…");let t=await Rt(!1,!0);E("diagnostic-status",t?"已检查 "+T(Date.now()):t===null?"已有更新在进行":"未能连接本机服务"),p("retry-data").disabled=!1},E("inbox-label",I.live?"当前待办":"快照待办"),yt="alerts"}function Ln(t){let e=p("devices");if(I){e.hidden=!1;for(let n of["feishu","mail","zentao","jenkins"]){let o=It[n],s=o?.items||[],i=!o||o.state==="error",a=s.filter(m=>m.group==="failed").length,r=s.filter(m=>m.group==="running").length,c=s.filter(m=>m.meta==="P1").length,d=s.some(m=>m.group==="mention"),f={jenkins:"构建",zentao:"任务板",mail:"邮件",feishu:"飞书"}[n],u="ok";t?i?(f+=" · 未知",u="warn"):n==="jenkins"?a?(f=a+" 失败",u="bad"):r?(f=r+" 构建",u="live"):!s.length||s.some(m=>m.group!=="success")?(f="构建",u="warn"):f="正常":n==="zentao"?(f="P1 · "+(o.state==="partial"&&!c?"?":c),c&&(u="warn")):n==="feishu"?(f=d?o.headline:"飞书",d&&(u="live")):n==="mail"&&(o.connect||o.state==="permission"?(f="待配置",u="warn"):o.state==="ok"&&(f=o.headline,/^0 封/.test(f)||(u="live"))):u="frozen",t&&o?.state==="partial"&&(u="warn",f="不完整");let l=p("device-"+n);l||(l=C("button","device"),l.id="device-"+n,l.dataset.key=n,l.onclick=()=>be(n),l.append(Tt(n),C("span")),e.append(l)),l.lastChild.textContent=f,l.disabled=!t,l.dataset.tone=u,l.title=kt[n]+" · "+(t?o?.headline||"未知":"实时信息仅在实时跟随时显示"),l.setAttribute("aria-label",l.title)}}}function Dn(t,e,n,o){he={};for(let s of["main","sub","mac"]){let i=document.querySelector(".spot."+s),a=t.filter(g=>g.role===s),r=a.find(g=>g.attention==="ask"),c=a.find(g=>g.attention==="aborted"),d=r||c,f=a.filter(g=>g.at>=n),l=(d?r?"待回复":"中断待核实":"")||(o[s]==null?"无数据":pe(s==="mac"?"mac":"ai")?"不完整":f.length&&f.every(g=>g.action==="finished")?"回合结束":o[s]||f.length?!nt&&Y&&mt()?"近期活跃":"有活动":"");d&&(he[s]={attentionAt:d.attentionAt,role:s==="sub"?1:0,sessionId:Number(d.id)});let m=i.querySelector("small")||C("small");m.textContent=l,m.parentNode||i.querySelector("span").append(m),i.dataset.needs=String(!!d),i.title=ee[s]+(l?" · "+l:"")+(d?"，定位待处理时段":"，查看工位详情"),(d||o[s]==null)&&i.setAttribute("aria-label",i.title)}Et.dataset.solo=String((e.sub.unique??e.sub.sessions?.size??0)<2)}var ie=$e({get:()=>({view:w,index:at,whole:nt,following:Y,playing:$t!==null,available:ne}),select:_t,sessionName:ue,play(){if($t!==null){xt(),gt();return}nt=!1,Y=!1,$t=setInterval(()=>{let t=ie.next();t===null?xt():(at=t,ie.next()===null&&xt()),gt()},1600),gt()}});function ye(){ie.rebuild(),gt()}function oe(){for(let t of["mac","ai"]){let e=zt[t],n=w.summary?.[t];p("drop-"+t).hidden=!e,E("status-"+t,e?n?(e.root?"目录跟随":"静态导入")+" · "+n.files+" 份日志"+(w.latest[t]?" · 最新事件 "+T(w.latest[t]):" · 当日暂无事件")+(n.errors?" · "+n.errors+" 份读取异常":""):"已选择，等待读取":"未连接")}}async function Lt(t=!1){if(I)return Rt(t,!0);if(!Qe()){Ee();return}if(ot&&!t)return;t&&(ot?.abort(),xt(),qe=new le(ut,{...zt}));let e=new AbortController;ot=e;let n=Date.now();E("note","正在读取本机日志…"),p("sync").disabled=!0;try{let o=await qe.scan(n,e.signal,i=>E("note","已读取 "+i+" 份日志"));if(e.signal.aborted)return;w=o,St=n,t||Y?(at=w.rows.length-1,nt=!1):at=Math.min(at,w.rows.length-1);let s=[];for(let i of["mac","ai"]){let a=w.summary[i];if(!a)continue;let r=i==="ai"?"Codex":"桌面";a.errors?s.push(r+"部分文件读取失败，数据可能不完整"):a.files?mt()&&a.live&&w.latest[i]&&n-w.latest[i]>30*6e4&&s.push(r+"最新事件在 "+T(w.latest[i])+"，近 30 分钟没有新记录"):s.push(r+"没有匹配日志，请检查所选日期与目录")}w.warnings&&s.push("已有 "+w.warnings+" 条异常记录跳过"),p("warning").hidden=!s.length,E("warning",s.join("。")),E("error",s.join("。")),ot=null,oe(),ye()}catch{e.signal.aborted||te("读取失败，保留上次成功结果。请检查目录权限并重新连接。")}finally{ot===e&&(ot=null),ot||(p("sync").disabled=!1,p("note").textContent.includes("正在读取")&&E("note","读取结束"))}}function Ee(){xt(),ot?.abort(),ot=null,qe=null,Y=!1,w=fe,at=Math.max(0,fe.rows.length-2),nt=!1,p("warning").hidden=!0,E("error",""),oe(),ye()}function en(t,e){return zt[t]=e,Y=!0,w.sample&&(ut=L(Date.now())),E("error",""),E("status-"+t,"正在读取…"),p("drop-"+t).hidden=!1,it=t==="ai"?"main":"mac",yt="details",Lt(!0)}var nn=typeof window.showDirectoryPicker=="function";async function Pn(t){if(!nn){Qt=t,p("folder").click();return}try{let e=await window.showDirectoryPicker({id:"studio-"+t,mode:"read"});if(t==="ai"&&e.name!=="sessions"&&!/^\d\d$/.test(e.name)){te("请选择 sessions 目录，或其下具体某一天的目录。");return}if(t==="mac"&&e.name!=="segments"&&!/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ$/.test(e.name)){te("请选择 segments 目录，或其下的单个时段。");return}await en(t,{root:e})}catch(e){e.name!=="AbortError"&&te("浏览器未允许目录读取。可以改用“导入文件”读取本地 JSONL。")}}for(let t of["file","folder"])p(t).onchange=()=>{let e=Array.from(p(t).files||[]);if(p(t).value="",!e.length)return;let n=e.filter(o=>Qt==="ai"?/^rollout-.*\.jsonl$/.test(o.name):["events.jsonl","metadata.json"].includes(o.name));if(!n.length){te(Qt==="ai"?"请选择 rollout-*.jsonl 会话文件。":"请选择包含 events.jsonl 的目录或文件。");return}en(Qt,{files:n})};for(let t of["ai","mac"])p("pick-"+t).onclick=()=>Pn(t),p("file-"+t).onclick=()=>{Qt=t,p("file").click()},p("drop-"+t).onclick=()=>{delete zt[t],oe(),Lt(!0)};E("pickerHelp",nn?"在 Mac 目录选择框中按 ⌘⇧G，粘贴上方路径。单独导入文件时不会自动更新。":"此浏览器仅支持静态导入。目录跟随需要支持本地目录读取的浏览器。");p("sources").onclick=()=>{xt(),gt(),oe(),p("settings").showModal()};for(let t of["done","close"])p(t).onclick=()=>p("settings").close();p("sample").onclick=()=>{Ee(),p("settings").close()};p("sync").onclick=()=>Lt();p("back").onclick=Ee;p("date").onchange=()=>{if(!p("date").value||p("date").value>L(Date.now())){p("date").value=ut;return}ut=p("date").value,Y=mt(),Lt(!0)};p("goLive").onclick=()=>{if(I&&Y&&mt()&&!ht){_t(at);return}ut=L(Date.now()),Y=!0,Lt(!0)};for(let t of document.querySelectorAll("[data-zone]"))t.onclick=()=>{it=t.dataset.zone,yt="details",window.__studio3d?.focus(it),I&&he[it]?me(he[it]):gt()};for(let t of["alerts","details"])p(t).onclick=()=>{yt=t,gt()};function sn(){if(I){if(!I.live)return;if(document.hidden){fetch("alive",{headers:{"X-Studio-Read":"1"}}).catch(()=>{});return}let t=Y&&!mt();t&&(ut=L(Date.now())),Rt(t,!1);return}w.sample||document.hidden||!Nt()||ot||(Y&&!mt()?(ut=L(Date.now()),Lt(!0)):mt()&&Lt())}document.addEventListener("visibilitychange",()=>{document.hidden?(xt(),gt()):sn()});window.addEventListener("resize",()=>ie.resize());var de=null;window.__applyMailCard=o=>{if(!o||!Array.isArray(o.items))return;et={...et,mail:o},It={...It,mail:o},se(et,ht),Te(),gt()};async function On(){let t=new AbortController,e=setTimeout(()=>t.abort(),6e4);try{let n=await fetch("check-mail",{headers:{"X-Studio-Read":"1"},cache:"no-store",signal:t.signal});if(!n.ok)return!1;let o=await n.json();return!Number.isFinite(o.checked)||!Array.isArray(o.items)?!1:(o.checked>=(et.mail?.checked||0)&&(et={...et,mail:o},It={...It,mail:o},se(et,ht),Te(),gt()),!0)}catch{return!1}finally{clearTimeout(e)}}function Nn(t){return t!=="mail"?Rt(!1,!0):(de||(de=On().finally(()=>{de=null})),de)}async function Rt(t=!1,e=!1){if(ot&&!t)return null;t&&(xt(),ot?.abort());let n=++ce,o=new AbortController;ot=o;let s=setTimeout(()=>o.abort(),45e3);E("note","正在更新…"),p("sync").disabled=!0;try{let i=I.report;if(I.live){let d=await fetch("report?day="+ut+"&force="+(e?"1":"0"),{headers:{"X-Studio-Read":"1"},cache:"no-store",signal:o.signal});if(!d.ok)throw Error();i=await d.json()}if(n!==ce)return;let a=i.activity;if(!a||!a.bins.length)throw Error();ht=!1;let r=et.mail;et=i.services,r?.checked>et.mail?.checked&&(et={...et,mail:r}),It=i.currentCodex?{...et,codex:i.currentCodex}:et,se(et);let c=w.sample;return w=we(a),w.sample=!1,w.titles=a.titles||{},w.events=a.events.map(([d,f,u,l,m])=>({at:d,id:String(f).padStart(4,"0"),role:u?"sub":"main",action:l,call:!!m})),w.summary=a.summary,w.latest=a.latest,ut=a.day,St=a.at,t||Y?(at=w.rows.length-1,nt=!1):at=Math.min(w.rows.length-1,at),c&&Pt(Vt())==null&&ne("ai")&&Ot(Vt())&&(it=Vt().main.calls>=Vt().sub.calls?"main":"sub"),Ht=_e(w.summary,a.latest,a.at,I.live&&mt()),i.currentSummary&&(Ht=Ht.map(d=>({...d,label:"回放 · "+d.label})).concat(_e(i.currentSummary).map(d=>({...d,label:"今天 · "+d.label})))),Te(),p("warning").hidden=!0,document.body.classList.remove("native-busy"),ye(),!0}catch{return n!==ce?null:(ht=!0,se(et,!0),w.sample?(p("warning").hidden=!1,E("warning","未能取得新数据。请重新打开 Work Studio，或点击刷新重试。"),p("health").classList.remove("live"),E("health","已断开"),E("note","数据未更新")):(ut=L(w.rows[0].at),Te(),gt()),!1)}finally{clearTimeout(s),n===ce&&(ot=null,p("sync").disabled=!1)}}I?(document.body.classList.add("native-busy"),se=Je(I,()=>{xt(),gt()},me,Nn),In(),p("sources").hidden=!0,p("sync").hidden=!I.live,p("dateTitle").textContent="我的工作日",p("mode").textContent="正在连接",document.querySelector("footer span").lastChild.textContent="只读汇总 · 不上传本机日志",Y=!0,Rt(!0)):(oe(),ye());(!I||I.live)&&setInterval(sn,3e4);
+if(snCount){let sb=V("div","snooze-bar"),rb=V("button","","恢复全部");rb.type="button",rb.onclick=()=>{clearSnooze(),gt()},sb.append(V("span","","已暂缓 "+snCount+" 项（2 小时后自动恢复）"),rb),t.append(sb)}}function _n(t){let e=[];for(let n of["codex","orca","paseo","feishu","zentao","jenkins","mail","antigravity","claude"]){let o=t[n],s=Ut(o),i=c=>s.filter(d=>d.group===c).length,a="",r="normal";if(Ue(o))a="未知",r="warn";else if(o.state==="permission"||o.connect)a=o.connect||o.errorCode===851008?o.headline:"待开通",r="warn";else if(n==="codex"||n==="antigravity"){let c=i("recent"),d=i("attention");d?(a=d+" 待处理"+(c?" · "+c+" 活跃":""),r="hot"):(c||n==="codex")&&(a=c+" 活跃")}else n==="orca"||n==="paseo"||n==="claude"?o.attention?(a=o.attention+" 待处理",r="hot"):i("running")&&(a=o.headline):n==="mail"?/^0 封/.test(o.headline)||(a=o.headline):n==="feishu"?i("mention")&&(a=o.headline):n==="zentao"?(o.attention||s.length)&&(a=(o.attention||s.length)+" 待办"):n==="jenkins"&&(i("failed")?(a=i("failed")+" 失败",r="hot"):i("running")&&(a=i("running")+" 构建中"));o?.state==="partial"&&(a=a&&!/^0/.test(a)?a+" · 不完整":"不完整",r="warn"),a&&e.push({k:n,text:a,tone:r})}return e}function Ye(t,e,n,o,s,i){let a=t.contains(document.activeElement)?document.activeElement.dataset.signal:null,r=t.scrollLeft;if(t.replaceChildren(),n.length||i){let c=V("button","signal warn",i?"连接中断 · 重试":n[0].label+(n.length>1?" 等 "+n.length+" 项":"")+" · 查看原因");c.dataset.signal="logs",c.onclick=s,t.append(c)}for(let{k:c,text:d,tone:f}of _n(e)){let u=V("button","signal "+f);u.dataset.signal=c,u.append(Tt(c),V("span","",c==="mail"?"邮箱":kt[c]),V("strong","",d)),u.onclick=()=>o(c),u.title=e[c]?.detail||kt[c],t.append(u)}for(let m of lastMachines||[]){let mins=Math.max(0,Math.floor((Date.now()-(m.updatedAt||0))/6e4)),pill=V("button","signal node-pill");pill.type="button",pill.dataset.signal="node-"+m.name,pill.append(V("span","","节点 · "+m.name),V("strong","",mins<2?"在线":mins+"m 前")),pill.title="已通过多机 Collector 上报",pill.onclick=()=>p("accountBtn")?.click(),t.append(pill)}
+t.childElementCount||t.append(V("span","quiet","当前没有新动态")),t.scrollLeft=r,a&&Array.from(t.children).find(c=>c.dataset.signal===a)?.focus({preventScroll:!0})}var I=window.workStudioNative,p=t=>document.getElementById(t),C=(t,e="",n="")=>{let o=document.createElement(t);return o.className=e,o.textContent=n,o},E=(t,e)=>p(t).textContent=e,Yt=(t,e)=>t.setAttribute("aria-pressed",String(e)),Xt=t=>t==null?"—":t.toLocaleString("zh-CN"),ze=(t,e)=>T(t)+" – "+T(e),fe=we(qt),zn="演示数据",zt={},ee={mac:"Mac 桌面",main:"主会话",sub:"子代理"},w=fe,at=Math.max(0,fe.rows.length-2),it="mac",yt="details",nt=!1,Y=!1,$t=null,ot=null,qe=null,ut=L(Date.now()),Qt="",St=0,Vt=()=>w.rows[at],ne=t=>w.sample||!!w.summary[t]?.files,pe=t=>!w.sample&&!!(w.summary[t]?.errors||w.summary[t]?.skippedRows),Ft=(t,e)=>!ne(t)||e==null||!e&&pe(t)?null:e,Qe=()=>!!(I?.live||zt.ai||zt.mac),Nt=()=>!!(I?.live||zt.ai?.root||zt.mac?.root),mt=()=>ut===L(Date.now()),qn={started:"回合开始",finished:"回合结束",aborted:"回合中断",ask:"发起提问",reply:"收到回应",tool:"调用工具"};function te(t){E("error",t),p("settings").open||(p("warning").hidden=!t,E("warning",t))}function xt(){$t!==null&&clearInterval($t),$t=null}function _t(t,e=!1){xt(),Y=e,nt=t===-1,nt||(at=Math.max(0,Math.min(w.rows.length-1,t))),gt()}function Kt(t,e,n=0){let o=C("div","row"),s=C("div",n?"meter":"rule");if(n){let i=C("i");i.style.width=100*e/n+"%",s.append(i)}return o.append(C("span","",t),s,C("b","",Xt(e))),o}function Xe(t,e){let n=C("div","title-row");return n.append(C("h3","",t),C("small","",e)),n}function ue(t){return w.titles?.[Number(t.id)]||ee[t.role]+" "+t.id.slice(-6)}function jn(t,e,n,o){let s=p("inspector"),i=s.classList.contains("tasks")?s.scrollTop:0;s.classList.remove("tasks"),s.replaceChildren();let a=o.filter(x=>x.attention),r=t.main.aborted+t.sub.aborted,c=w.sample?r:a.length,d=I?je[0]?.items.length:c,f=I&&(ht||["codex","jenkins","paseo","orca"].some(x=>!It[x]||["error","partial"].includes(It[x].state)));E("count",d?d+" 阻塞":f?"?":""),p("count").setAttribute("aria-label",f?"部分阻塞状态未知":d+" 项阻塞"),p("count").title=f?"部分阻塞状态未知":"当前阻塞中的事项（下方列表含全部待办分类）";for(let x of["details","alerts"])Yt(p(x),yt===x);let u=C("div","queue"),l=x=>s.append(C("p","footnote",x));if(yt==="alerts"){if(I){Ve(s,je,{open:be,locate:En,inspectIssues:ge,offline:!I.live,stamp:St}),s.scrollTop=i;return}if(s.append(Xe("Codex 待处理",w.sample?"回放记录":"截至 "+T(n))),!ne("ai")){l("未读取到 Codex 日志，暂时无法判断待处理状态。");return}if(w.sample){for(let[x,k]of w.rows.entries())if(!(!nt&&x!==at)){for(let h of["main","sub"])if(k[h].aborted){let st=C("button");st.append(C("b","",ee[h]),C("span","flag",k[h].aborted+" 次中断"),C("small","",ze(k.at,k.at+6e5)),C("small","","查看时段 ›")),st.onclick=()=>{it=h,yt="details",_t(x)},u.append(st)}}c||s.append(C("p","quiet","这段快照没有回合中断记录。")),s.append(u),l("快照只保留中断次数。连接 Codex 后，可查看当日提问和中断后是否有后续回应。");return}a.length||s.append(C("p","quiet","在已读取的当日记录里，没有尚未回应的提问或未恢复的中断。"));for(let x of a){let k=C("button");k.append(C("b","",ue(x)),C("span","flag",x.attention==="ask"?"等待回应":"中断待核实"),C("small","",T(x.attentionAt)+" 发起"),C("small","","定位时段 ›")),k.onclick=()=>{it=x.role,yt="details",_t(Math.floor((x.attentionAt-w.rows[0].at)/6e5))},u.append(k)}s.append(u),l("按当日记录推断，新的回合、回答或结束会清除提醒。请回原会话处理。");return}s.append(Xe(ee[it],it==="mac"?"Computer History":"Codex"));let m=C("div","metric"),g=it==="mac",_=t[it],D=g?Ft("mac",Pt(t)):Ft("ai",_.calls);if(D==null){let x=pe(g?"mac":"ai")?"日志不完整，此时段数据未知":ne(g?"mac":"ai")?"此时段暂无记录":I?"当前日期暂无记录":"尚未读取记录";if(s.append(C("h3","missing-state",x)),g&&!nt){let k=w.rows.reduce((h,st,lt)=>st.desk&&(h===-1||Math.abs(at-lt)<Math.abs(at-h))?lt:h,-1);if(k!==-1){let h=w.rows[k].at,st=C("button","nearest","查看有记录的时段　"+ze(h,h+6e5)+" ›");st.onclick=()=>_t(k),s.append(st)}}l(g?"未采集的时段不计为空闲。桌面记录取决于本机的观察设置。":"没有当天的数据，暂时无法判断调用状态。");return}if(m.append(C("b","",Xt(D)),C("span","",g?"条桌面事件":"次工具调用")),s.append(m),pe(g?"mac":"ai")&&s.append(C("small","","本次日志不完整，仅统计可读记录。")),g){let x=t.apps.map((k,h)=>[Gt[h],k]).sort((k,h)=>h[1]-k[1]).filter(k=>k[1]);for(let[k,h]of x)s.append(Kt(k==="Google Chrome"?"Chrome":k,h,x[0][1]));l("事件数包含点击、输入和窗口变化，不能代表工作时长。")}else{if(s.append(Kt("有调用的会话",_.unique??_.sessions.size),Kt("回合开始",_.started),Kt("回合结束",_.finished),Kt("回合中断",_.aborted)),!w.sample){u.classList.add("session-log");for(let x of o.filter(k=>k.role===it&&k.at>=e)){let k=C("button");k.title=ue(x),k.dataset.session=String(Number(x.id)),k.append(C("b","",ue(x)),C("span","",qn[x.action]),C("small","",T(x.at)+" · "+x.calls+" 次调用"),C("small","","查看时段 ›")),k.onclick=()=>_t(Math.floor((x.at-w.rows[0].at)/6e5)),u.append(k)}u.childElementCount&&s.append(u)}l("回合可能跨时段。工具调用计发起次数，不代表执行成功。")}}var Et=document.querySelector(".scene"),Bt=!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;function tn(){Et.dataset.paused=String(Bt);let t=Bt?"播放场景动画":"暂停场景动画";p("effects").setAttribute("aria-label",t),p("effects").title=t,Yt(p("effects"),Bt),p("effectsIcon").setAttribute("d",Bt?"M7 5L18 12L7 19Z":"M8 6v12M16 6v12");window.__studio3d?.setPaused(Bt)}p("effects").onclick=()=>{Bt=!Bt,tn()};tn();function Tn(t,e,n,o){let s=St>=e&&St<n?St:e,[i,a]=T(s).split(":").map(Number);Et.dataset.light=i<5||i>=19?"night":i<8?"dawn":i<17?"day":"dusk",Et.dataset.overview=String(nt),Et.style.setProperty("--hour-turn",i%12*30+a/2+"deg"),Et.style.setProperty("--minute-turn",a*6+"deg");for(let[d,f]of Object.entries(o)){let u=p("loft-"+d),l=f==null?"missing":f?f<(d==="mac"?12:6)?"low":f<(d==="mac"?60:30)?"medium":"high":"idle";u.dataset.level=l}let r=t.apps.indexOf(Math.max(...t.apps)),c=["AGY","Chrome","ChatGPT","Orca","飞书","Ego","其他"];p("loft-app")&&E("loft-app",o.mac&&!nt?c[r]:"")}function me(t){if(!w?.rows?.length)return;let e=t.attentionAt??t.at;if(!Number.isFinite(e)||L(e)!==L(w.rows[0].at))return;it=t.desktop?"mac":t.role?"sub":"main",yt="details",_t(Math.floor((e-w.rows[0].at)/6e5));let n=t.sessionId&&p("inspector").querySelector('[data-session="'+t.sessionId+'"]');n?(n.classList.add("pointed"),n.focus({preventScroll:!0}),n.scrollIntoView?.({block:"nearest"})):Et.scrollIntoView?.({block:"nearest"})}function gt(){let{rows:t,sample:e}=w,n=nt?w.all:Vt(),o=nt?t[0].at:n.at,s=(nt?t.at(-1):n).at+6e5,i=e?s:Math.min(St+1,s);p("play").disabled=t.length<2;let a=L(o),r={mac:Ft("mac",Pt(n)),main:Ft("ai",n.main.calls),sub:Ft("ai",n.sub.calls)};E("dateTitle",a.replace("-"," 年 ").replace("-"," 月 ")+" 日"),E("period",ze(o,s)),E("mode",e?zn:Y&&Nt()&&mt()?"跟随最新":"本机回放"),p("health").classList.toggle("live",!e&&Nt()&&!w.warnings&&!Object.values(w.summary).some(u=>u?.errors)),E("health",e?"离线快照":Nt()?"每 30 秒更新":"已导入文件"),p("date").hidden=e||!!I&&!I.live,p("sync").hidden=e||!Nt(),p("back").hidden=e||!!I,p("goLive").hidden=!Qe(),Yt(p("goLive"),Y&&!e&&mt()),E("goLive",e?"返回本机":mt()&&Nt()?"跟随最新":"最新时段");let c=!!(I?.live&&Y&&mt()&&!ht);if(I){E("health",ht?"连接中断":I.live?"本机自动同步":"本机快照"),p("health").classList.toggle("live",I.live&&!ht);let u=nt?"已采集时段汇总":a.slice(5).replace("-","/")+" "+T(o)+"–"+(T(s)==="00:00"?"24:00":T(s));E("mode",ht?"数据未更新":(I.live?"回放 ":"快照 ")+u),p("mode").hidden=c,E("goLive",c?"实时跟随中":"回到实时"),p("goLive").title=c?"暂停跟随，查看当前时段":"返回今天最新时段",Yt(p("goLive"),c),E("note",(I.live?"上次读取 ":"采集于 ")+T(St))}else ot||E("note",e?"点击工位看明细，拖动时间轴回放":"上次读取 "+T(St));p("date").value=ut,p("date").max=L(Date.now()),ie.render(),E("macTotal",Xt(r.mac)),E("callTotal",Xt(Ft("ai",Ot(n))));let d=t.filter(u=>u.desk).length;E("coverage","桌面记录覆盖 "+d+" / "+t.length+" 格"),Tn(n,o,s,r);for(let u of document.querySelectorAll("[data-zone]")){let l=u.dataset.zone,m=r[l];Yt(u,it===l&&yt==="details"),u.querySelector("b").textContent=Xt(m);let g=u.querySelector("small");g&&(g.textContent=m===null?"无可用记录":l==="mac"?n.apps.filter(Boolean).length+" 个应用分类":(n[l].unique??n[l].sessions.size)+" 个会话有调用"),u.setAttribute("aria-label",ee[l]+"，"+(m==null?"未记录":m+(l==="mac"?" 条事件":" 次工具调用"))+"，查看明细")}let f=Pe(w.events,i,o);I&&(Ln(c),Dn(f,n,o,r)),jn(n,o,i,f);window.__studio3d?.sync({light:Et.dataset.light||"day",hour:Number(T(St>=o&&St<s?St:o).slice(0,2)),minute:Number(T(St>=o&&St<s?St:o).slice(3,5)),overview:nt,live:I?c:Y&&mt(),selected:yt==="details"?it:null,zones:{mac:{level:p("loft-mac")?.dataset.level||"idle",count:r.mac,app:p("loft-app")?.textContent||"",needs:!!he.mac},main:{level:p("loft-main")?.dataset.level||"idle",count:r.main,needs:!!he.main},sub:{level:p("loft-sub")?.dataset.level||"idle",count:r.sub,bots:n.sub.unique??n.sub.sessions?.size??0,needs:!!he.sub}},devices:{feishu:p("device-feishu")?.dataset.tone||"ok",mail:p("device-mail")?.dataset.tone||"ok",zentao:p("device-zentao")?.dataset.tone||"ok",jenkins:p("device-jenkins")?.dataset.tone||"ok",orcaRunning:Ut(It.orca).some(u=>u.group==="running"),jenkinsMineFailed:Ut(It.jenkins).some(u=>u.mine===!0&&u.group==="failed"&&!u.queued)},agents:{orca:{running:Ut(It.orca).filter(u=>u.group==="running").length,attention:It.orca?.attention||0,headline:It.orca?.headline||"未知",detail:It.orca?.detail||""},paseo:{running:Ut(It.paseo).filter(u=>u.group==="running").length,attention:It.paseo?.attention||0,headline:It.paseo?.headline||"未知",detail:It.paseo?.detail||""},antigravity:{count:Ut(It.antigravity).length,headline:It.antigravity?.headline||"未知",detail:It.antigravity?.detail||""},jenkins:{failed:Ut(It.jenkins).filter(u=>u.group==="failed").length,mineFailed:Ut(It.jenkins).filter(u=>u.mine===!0&&u.group==="failed"&&!u.queued).length,running:Ut(It.jenkins).filter(u=>u.group==="running").length,headline:It.jenkins?.headline||"未知",detail:It.jenkins?.detail||""},zentao:{p1:Ut(It.zentao).filter(u=>u.meta==="P1").length,headline:It.zentao?.headline||"未知",detail:It.zentao?.detail||""},feishu:{headline:It.feishu?.headline||"未知",detail:It.feishu?.detail||""},mail:{headline:It.mail?.headline||"未知",detail:It.mail?.detail||""}}})}var se,et={},ce=0,je=[],Ht=[],ht=!1,It={},he={},lastMachines=[];function ge(){let t=p("diagnostic-body");t.replaceChildren(),ht&&t.append(C("p","","本机连接中断，页面保留上次读取结果。请重新读取，若仍无法连接，请重新打开 Work Studio。"));for(let e of Ht){let n=C("section");n.append(C("strong","",e.label),C("p","",e.reason),C("p","","可能不完整的指标包括"+e.affected+"。"),C("p","",e.action)),t.append(n)}t.childElementCount||t.append(C("p","","本次读取未发现日志异常。")),p("diagnostics").open||p("diagnostics").showModal()}function be(t,e={}){et[t]?se.open(t,e):ge()}async function En(t){let e=t.attentionAt??t.at;if(!Number.isFinite(e)){be("codex",{query:t.title});return}if(I.live&&L(e)!==L(w.rows[0].at)){if(ut=L(e),Y=!1,!await Rt(!0))return;let n=et.codex?.items.find(o=>t.copyId?o.copyId===t.copyId:o.sessionId===t.sessionId&&o.title===t.title);if(n){me({...n,attentionAt:e});return}it=t.role?"sub":"main",yt="details",_t(Math.floor((e-w.rows[0].at)/6e5));return}me(t)}function Te(){je=Ke(It,Ht,ht),window.__checkBlockers?.(je),Ye(p("signal-items"),et,Ht,be,ge,ht),p("signals").hidden=!1,p("diagnostics").open&&ge()}function In(){document.body.classList.add("desktop"),p("hub").hidden=!0,p("expand-hub").onclick=()=>{let t=p("hub").hidden;p("hub").hidden=!t,p("expand-hub").setAttribute("aria-expanded",String(t)),p("expand-hub").firstChild.textContent=t?"收起来源 ":"全部来源 "},p("dismiss-diagnostic").onclick=()=>p("diagnostics").close(),p("retry-data").hidden=!I.live,p("retry-data").onclick=async()=>{p("retry-data").disabled=!0,E("diagnostic-status","正在读取…");let t=await Rt(!1,!0);E("diagnostic-status",t?"已检查 "+T(Date.now()):t===null?"已有更新在进行":"未能连接本机服务"),p("retry-data").disabled=!1},E("inbox-label",I.live?"当前待办":"快照待办"),yt="alerts"}function Ln(t){let e=p("devices");if(I){e.hidden=!1;for(let n of["feishu","mail","zentao","jenkins"]){let o=It[n],s=o?.items||[],i=!o||o.state==="error",a=s.filter(m=>m.group==="failed").length,r=s.filter(m=>m.group==="running").length,c=s.filter(m=>m.meta==="P1").length,d=s.some(m=>m.group==="mention"),f={jenkins:"构建",zentao:"任务板",mail:"邮件",feishu:"飞书"}[n],u="ok";t?i?(f+=" · 未知",u="warn"):n==="jenkins"?a?(f=a+" 失败",u="bad"):r?(f=r+" 构建",u="live"):!s.length||s.some(m=>m.group!=="success")?(f="构建",u="warn"):f="正常":n==="zentao"?(f="P1 · "+(o.state==="partial"&&!c?"?":c),c&&(u="warn")):n==="feishu"?(f=d?o.headline:"飞书",d&&(u="live")):n==="mail"&&(o.connect||o.state==="permission"?(f="待配置",u="warn"):o.state==="ok"&&(f=o.headline,/^0 封/.test(f)||(u="live"))):u="frozen",t&&o?.state==="partial"&&(u="warn",f="不完整");let l=p("device-"+n);l||(l=C("button","device"),l.id="device-"+n,l.dataset.key=n,l.onclick=()=>be(n),l.append(Tt(n),C("span")),e.append(l)),l.lastChild.textContent=f,l.disabled=!t,l.dataset.tone=u,l.title=kt[n]+" · "+(t?o?.headline||"未知":"实时信息仅在实时跟随时显示"),l.setAttribute("aria-label",l.title)}}}function Dn(t,e,n,o){he={};for(let s of["main","sub","mac"]){let i=document.querySelector(".spot."+s),a=t.filter(g=>g.role===s),r=a.find(g=>g.attention==="ask"),c=a.find(g=>g.attention==="aborted"),d=r||c,f=a.filter(g=>g.at>=n),l=(d?r?"待回复":"中断待核实":"")||(o[s]==null?"无数据":pe(s==="mac"?"mac":"ai")?"不完整":f.length&&f.every(g=>g.action==="finished")?"回合结束":o[s]||f.length?!nt&&Y&&mt()?"近期活跃":"有活动":"");d&&(he[s]={attentionAt:d.attentionAt,role:s==="sub"?1:0,sessionId:Number(d.id)});let m=i.querySelector("small")||C("small");m.textContent=l,m.parentNode||i.querySelector("span").append(m),i.dataset.needs=String(!!d),i.title=ee[s]+(l?" · "+l:"")+(d?"，定位待处理时段":"，查看工位详情"),(d||o[s]==null)&&i.setAttribute("aria-label",i.title)}Et.dataset.solo=String((e.sub.unique??e.sub.sessions?.size??0)<2)}var ie=$e({get:()=>({view:w,index:at,whole:nt,following:Y,playing:$t!==null,available:ne}),select:_t,sessionName:ue,play(){if($t!==null){xt(),gt();return}nt=!1,Y=!1,$t=setInterval(()=>{let t=ie.next();t===null?xt():(at=t,ie.next()===null&&xt()),gt()},1600),gt()}});function ye(){ie.rebuild(),gt()}function oe(){for(let t of["mac","ai"]){let e=zt[t],n=w.summary?.[t];p("drop-"+t).hidden=!e,E("status-"+t,e?n?(e.root?"目录跟随":"静态导入")+" · "+n.files+" 份日志"+(w.latest[t]?" · 最新事件 "+T(w.latest[t]):" · 当日暂无事件")+(n.errors?" · "+n.errors+" 份读取异常":""):"已选择，等待读取":"未连接")}}async function Lt(t=!1){if(I)return Rt(t,!0);if(!Qe()){Ee();return}if(ot&&!t)return;t&&(ot?.abort(),xt(),qe=new le(ut,{...zt}));let e=new AbortController;ot=e;let n=Date.now();E("note","正在读取本机日志…"),p("sync").disabled=!0;try{let o=await qe.scan(n,e.signal,i=>E("note","已读取 "+i+" 份日志"));if(e.signal.aborted)return;w=o,St=n,t||Y?(at=w.rows.length-1,nt=!1):at=Math.min(at,w.rows.length-1);let s=[];for(let i of["mac","ai"]){let a=w.summary[i];if(!a)continue;let r=i==="ai"?"Codex":"桌面";a.errors?s.push(r+"部分文件读取失败，数据可能不完整"):a.files?mt()&&a.live&&w.latest[i]&&n-w.latest[i]>30*6e4&&s.push(r+"最新事件在 "+T(w.latest[i])+"，近 30 分钟没有新记录"):s.push(r+"没有匹配日志，请检查所选日期与目录")}w.warnings&&s.push("已有 "+w.warnings+" 条异常记录跳过"),p("warning").hidden=!s.length,E("warning",s.join("。")),E("error",s.join("。")),ot=null,oe(),ye()}catch{e.signal.aborted||te("读取失败，保留上次成功结果。请检查目录权限并重新连接。")}finally{ot===e&&(ot=null),ot||(p("sync").disabled=!1,p("note").textContent.includes("正在读取")&&E("note","读取结束"))}}function Ee(){xt(),ot?.abort(),ot=null,qe=null,Y=!1,w=fe,at=Math.max(0,fe.rows.length-2),nt=!1,p("warning").hidden=!0,E("error",""),oe(),ye()}function en(t,e){return zt[t]=e,Y=!0,w.sample&&(ut=L(Date.now())),E("error",""),E("status-"+t,"正在读取…"),p("drop-"+t).hidden=!1,it=t==="ai"?"main":"mac",yt="details",Lt(!0)}var nn=typeof window.showDirectoryPicker=="function";async function Pn(t){if(!nn){Qt=t,p("folder").click();return}try{let e=await window.showDirectoryPicker({id:"studio-"+t,mode:"read"});if(t==="ai"&&e.name!=="sessions"&&!/^\d\d$/.test(e.name)){te("请选择 sessions 目录，或其下具体某一天的目录。");return}if(t==="mac"&&e.name!=="segments"&&!/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ$/.test(e.name)){te("请选择 segments 目录，或其下的单个时段。");return}await en(t,{root:e})}catch(e){e.name!=="AbortError"&&te("浏览器未允许目录读取。可以改用“导入文件”读取本地 JSONL。")}}for(let t of["file","folder"])p(t).onchange=()=>{let e=Array.from(p(t).files||[]);if(p(t).value="",!e.length)return;let n=e.filter(o=>Qt==="ai"?/^rollout-.*\.jsonl$/.test(o.name):["events.jsonl","metadata.json"].includes(o.name));if(!n.length){te(Qt==="ai"?"请选择 rollout-*.jsonl 会话文件。":"请选择包含 events.jsonl 的目录或文件。");return}en(Qt,{files:n})};for(let t of["ai","mac"])p("pick-"+t).onclick=()=>Pn(t),p("file-"+t).onclick=()=>{Qt=t,p("file").click()},p("drop-"+t).onclick=()=>{delete zt[t],oe(),Lt(!0)};E("pickerHelp",nn?"在 Mac 目录选择框中按 ⌘⇧G，粘贴上方路径。单独导入文件时不会自动更新。":"此浏览器仅支持静态导入。目录跟随需要支持本地目录读取的浏览器。");p("sources").onclick=()=>{xt(),gt(),oe(),p("settings").showModal()};for(let t of["done","close"])p(t).onclick=()=>p("settings").close();p("sample").onclick=()=>{Ee(),p("settings").close()};p("sync").onclick=()=>Lt();p("back").onclick=Ee;p("date").onchange=()=>{if(!p("date").value||p("date").value>L(Date.now())){p("date").value=ut;return}ut=p("date").value,Y=mt(),Lt(!0)};p("goLive").onclick=()=>{if(I&&Y&&mt()&&!ht){_t(at);return}ut=L(Date.now()),Y=!0,Lt(!0)};for(let t of document.querySelectorAll("[data-zone]"))t.onclick=()=>{it=t.dataset.zone,yt="details",window.__studio3d?.focus(it),I&&he[it]?me(he[it]):gt()};for(let t of["alerts","details"])p(t).onclick=()=>{yt=t,gt()};function sn(){if(I){if(!I.live)return;if(document.hidden){fetch("alive",{headers:{"X-Studio-Read":"1"}}).catch(()=>{});return}let t=Y&&!mt();t&&(ut=L(Date.now())),Rt(t,!1);return}w.sample||document.hidden||!Nt()||ot||(Y&&!mt()?(ut=L(Date.now()),Lt(!0)):mt()&&Lt())}document.addEventListener("visibilitychange",()=>{document.hidden?(xt(),gt()):sn()});window.addEventListener("resize",()=>ie.resize());var de=null;window.__applyMailCard=o=>{if(!o||!Array.isArray(o.items))return;et={...et,mail:o},It={...It,mail:o},se(et,ht),Te(),gt()};async function On(){let t=new AbortController,e=setTimeout(()=>t.abort(),6e4);try{let n=await fetch("check-mail",{headers:{"X-Studio-Read":"1"},cache:"no-store",signal:t.signal});if(!n.ok)return!1;let o=await n.json();return!Number.isFinite(o.checked)||!Array.isArray(o.items)?!1:(o.checked>=(et.mail?.checked||0)&&(et={...et,mail:o},It={...It,mail:o},se(et,ht),Te(),gt()),!0)}catch{return!1}finally{clearTimeout(e)}}function Nn(t){return t!=="mail"?Rt(!1,!0):(de||(de=On().finally(()=>{de=null})),de)}async function Rt(t=!1,e=!1){if(ot&&!t)return null;t&&(xt(),ot?.abort());let n=++ce,o=new AbortController;ot=o;let s=setTimeout(()=>o.abort(),45e3);E("note","正在更新…"),p("sync").disabled=!0;try{let i=I.report;if(I.live){let d=await fetch("report?day="+ut+"&force="+(e?"1":"0"),{headers:{"X-Studio-Read":"1"},cache:"no-store",signal:o.signal});if(!d.ok)throw Error();i=await d.json()}if(n!==ce)return;let a=i.activity;if(!a||!a.bins.length)throw Error();ht=!1;lastMachines=Array.isArray(i.machines)?i.machines:[];let r=et.mail;et=i.services,r?.checked>et.mail?.checked&&(et={...et,mail:r}),It=i.currentCodex?{...et,codex:i.currentCodex}:et,se(et);let c=w.sample;return w=we(a),w.sample=!1,w.titles=a.titles||{},w.events=a.events.map(([d,f,u,l,m])=>({at:d,id:String(f).padStart(4,"0"),role:u?"sub":"main",action:l,call:!!m})),w.summary=a.summary,w.latest=a.latest,ut=a.day,St=a.at,t||Y?(at=w.rows.length-1,nt=!1):at=Math.min(w.rows.length-1,at),c&&Pt(Vt())==null&&ne("ai")&&Ot(Vt())&&(it=Vt().main.calls>=Vt().sub.calls?"main":"sub"),Ht=_e(w.summary,a.latest,a.at,I.live&&mt()),i.currentSummary&&(Ht=Ht.map(d=>({...d,label:"回放 · "+d.label})).concat(_e(i.currentSummary).map(d=>({...d,label:"今天 · "+d.label})))),Te(),p("warning").hidden=!0,document.body.classList.remove("native-busy"),ye(),!0}catch{return n!==ce?null:(ht=!0,se(et,!0),w.sample?(p("warning").hidden=!1,E("warning","未能取得新数据。请重新打开 Work Studio，或点击刷新重试。"),p("health").classList.remove("live"),E("health","已断开"),E("note","数据未更新")):(ut=L(w.rows[0].at),Te(),gt()),!1)}finally{clearTimeout(s),n===ce&&(ot=null,p("sync").disabled=!1)}}I?(document.body.classList.add("native-busy"),se=Je(I,()=>{xt(),gt()},me,Nn),In(),p("sources").hidden=!0,p("sync").hidden=!I.live,p("dateTitle").textContent="我的工作日",p("mode").textContent="正在连接",document.querySelector("footer span").lastChild.textContent="只读汇总 · 不上传本机日志",Y=!0,Rt(!0)):(oe(),ye());(!I||I.live)&&setInterval(sn,3e4);
 
 
 
@@ -2055,16 +2113,15 @@ window.__jumpDay=day=>{if(!day||day>L(Date.now()))return;ut=day,Y=mt(),Lt(!0)};
     }
   };
 
-  // 2. One-Click Markdown Daily Report Generator
+  // 2. Dual-Template Daily Report (对外汇报 / 个人复盘) + One-Click Weekly Report
   const dBtn=p("dailyReportBtn"),dlg=p("dailyDialog"),ta=p("dailyText"),stEl=p("dailyStatus");
-  function buildDailyMd(){
-    const day=L(w.rows[0].at);
-    const all=w.all;
-    const totalCalls=all.main.calls+all.sub.calls;
-    const macTotal=all.desk?an(all.apps):null;
+  const tExt=p("tplExternal"),tPer=p("tplPersonal"),tWk=p("tplWeekly");
+  let reportMode="external";
+
+  function buildPersonalMd(){
+    const day=L(w.rows[0].at),all=w.all,totalCalls=all.main.calls+all.sub.calls,macTotal=all.desk?an(all.apps):null;
     const peakRow=w.rows.reduce((best,r)=>!best||Ot(r)>Ot(best)?r:best,null);
-    const lines=[`# 工作日报 · ${day}`,""];
-    lines.push("## 一、今日总览");
+    const lines=[`# 个人工作复盘 · ${day}`,"","## 一、今日效能指标"];
     lines.push(`- **AI 工具调用**：共 ${totalCalls} 次（主会话 ${all.main.calls} 次 / 子代理 ${all.sub.calls} 次）`);
     if(peakRow&&Ot(peakRow)>0)lines.push(`- **高峰时段**：${T(peakRow.at)}–${Ae(peakRow.at+6e5)}（${Ot(peakRow)} 次调用）`);
     if(macTotal!=null){
@@ -2073,41 +2130,82 @@ window.__jumpDay=day=>{if(!day||day>L(Date.now()))return;ut=day,Y=mt(),Lt(!0)};
     }
     const cdx=Ut(et.codex);
     if(cdx.length){
-      lines.push("","## 二、AI 协作进展（Codex）");
-      const mainDone=cdx.filter(x=>!x.role).slice(0,8);
-      for(const it of mainDone){
-        lines.push(`- [${it.state}] ${it.title}（${it.calls} 次调用）`);
-      }
+      lines.push("","## 二、AI 协作会话（Codex）");
+      for(const it of cdx.filter(x=>!x.role).slice(0,8))lines.push(`- [${it.state}] ${it.title}（${it.calls} 次调用）`);
     }
     const ztItems=Ut(et.zentao);
     if(ztItems.length){
       const p1=ztItems.filter(x=>x.meta==="P1");
-      lines.push("","## 三、禅道待办与重点问题");
-      lines.push(`- 当前指派给我：${et.zentao?.headline||ztItems.length+" 项"}（其中 P1 ${p1.length} 项）`);
+      lines.push("","## 三、禅道待办",`- 指派给我：${et.zentao?.headline||ztItems.length+" 项"}（P1 ${p1.length} 项）`);
       for(const it of p1.slice(0,5))lines.push(`- **[P1]** ${it.title}（${it.ref||""} · ${it.state}）`);
     }
-    const fsItems=Ut(et.feishu).filter(x=>x.group==="mention");
-    const jkFail=Ut(et.jenkins).filter(x=>x.group==="failed");
-    if(fsItems.length||jkFail.length||et.mail){
-      lines.push("","## 四、协同与构建态势");
-      if(fsItems.length)lines.push(`- **飞书提及**：${fsItems.map(x=>x.title).slice(0,5).join("、")}`);
-      if(et.jenkins)lines.push(`- **Jenkins**：${et.jenkins.headline}（${et.jenkins.detail}）`);
-      if(et.mail&&et.mail.state!=="error")lines.push(`- **公司邮件**：${et.mail.headline}`);
-    }
     const blk=(je?.[0]?.items)||[];
-    if(blk.length){
-      lines.push("","## 五、待跟进 / 阻塞项");
-      for(const b of blk)lines.push(`- [${kt[b.k]||b.k}] ${b.title}（${b.tag}）`);
-    }
+    if(blk.length){lines.push("","## 四、待跟进阻塞项");for(const b of blk)lines.push(`- [${kt[b.k]||b.k}] ${b.title}（${b.tag}）`)}
     lines.push("",`> 由 Work Studio 本地只读汇总生成于 ${day} ${T(Date.now())}`);
     return lines.join("\n");
   }
+
+  function buildExternalMd(){
+    const day=L(w.rows[0].at);
+    const lines=[`# 工作日报 · ${day}`,"","## 一、今日核心推进"];
+    const cdx=Ut(et.codex).filter(x=>!x.role&&!/^(桌面会话|命令行任务)/.test(x.title));
+    const ztP1=Ut(et.zentao).filter(x=>x.meta==="P1");
+    if(cdx.length){
+      for(const it of cdx.slice(0,6))lines.push(`- ${it.title}（${it.group==="done"?"已完成本轮":"推进中"}）`);
+    }else lines.push("- （请补充今日主要交付项）");
+    lines.push("","## 二、重点问题与风险");
+    const blk=(je?.[0]?.items)||[];
+    if(ztP1.length||blk.length){
+      for(const it of ztP1.slice(0,4))lines.push(`- [高优] ${it.title}（${it.ref||""}）`);
+      for(const b of blk.slice(0,3))lines.push(`- [待处理] ${b.title}（${b.tag}）`);
+    }else lines.push("- 暂无阻塞风险");
+    lines.push("","## 三、明日计划","- 持续跟进上述高优单据与未结事项");
+    return lines.join("\n");
+  }
+
+  async function buildWeeklyMd(){
+    const day=L(w.rows[0].at);
+    let days=[];
+    if(I?.live){
+      try{const r=await fetch("trend",{headers:{"X-Studio-Read":"1"},cache:"no-store"});if(r.ok)days=(await r.json()).days||[]}catch{}
+    }
+    const sumAi=days.reduce((a,x)=>a+x.mainCalls+x.subCalls,0);
+    const sumMac=days.reduce((a,x)=>a+x.macEvents,0);
+    const activeDays=days.filter(x=>(x.mainCalls+x.subCalls)>0).length;
+    const peak=days.reduce((b,x)=>!b||(x.mainCalls+x.subCalls)>(b.mainCalls+b.subCalls)?x:b,null);
+    const lines=[`# 工作周报（截至 ${day}）`,"","## 一、本周节奏总览"];
+    lines.push(`- **活跃天数**：${activeDays} / ${days.length||7} 天`);
+    lines.push(`- **AI 协同调用**：共 ${sumAi} 次${peak?`（峰值 ${peak.day}，${peak.mainCalls+peak.subCalls} 次）`:""}`);
+    if(sumMac>0)lines.push(`- **桌面活动事件**：共 ${sumMac} 条`);
+    if(days.length){
+      lines.push("","| 日期 | 主会话调用 | 子代理调用 | 桌面事件 |","| --- | ---: | ---: | ---: |");
+      for(const x of days)lines.push(`| ${x.day} | ${x.mainCalls} | ${x.subCalls} | ${x.macEvents} |`);
+    }
+    const ztP1=Ut(et.zentao).filter(x=>x.meta==="P1");
+    if(ztP1.length){
+      lines.push("","## 二、下周重点待办（P1）");
+      for(const it of ztP1.slice(0,6))lines.push(`- ${it.title}（${it.ref||""}）`);
+    }
+    lines.push("",`> 由 Work Studio 自动汇总于 ${day} ${T(Date.now())}`);
+    return lines.join("\n");
+  }
+
+  async function renderReportTab(mode){
+    reportMode=mode;
+    tExt.setAttribute("aria-pressed",String(mode==="external"));
+    tPer.setAttribute("aria-pressed",String(mode==="personal"));
+    tWk.setAttribute("aria-pressed",String(mode==="weekly"));
+    stEl.textContent="";
+    if(mode==="weekly"){ta.value="正在汇总近 7 天数据…";ta.value=await buildWeeklyMd()}
+    else if(mode==="personal")ta.value=buildPersonalMd();
+    else ta.value=buildExternalMd();
+  }
+  window.__openReport=(mode="external")=>{if(!dlg)return;dlg.showModal();renderReportTab(mode)};
   if(dBtn&&dlg){
-    dBtn.onclick=()=>{
-      ta.value=buildDailyMd();
-      stEl.textContent="";
-      dlg.showModal();
-    };
+    dBtn.onclick=()=>window.__openReport("external");
+    tExt.onclick=()=>renderReportTab("external");
+    tPer.onclick=()=>renderReportTab("personal");
+    tWk.onclick=()=>renderReportTab("weekly");
     p("closeDaily").onclick=()=>dlg.close();
     p("copyDaily").onclick=async()=>{
       try{await navigator.clipboard.writeText(ta.value),stEl.textContent="已复制 Markdown 到剪贴板"}
@@ -2116,11 +2214,91 @@ window.__jumpDay=day=>{if(!day||day>L(Date.now()))return;ut=day,Y=mt(),Lt(!0)};
     p("downloadDaily").onclick=()=>{
       const blob=new Blob([ta.value],{type:"text/markdown;charset=utf-8"});
       const url=URL.createObjectURL(blob),a=document.createElement("a");
-      a.href=url,a.download=`work-daily-${L(w.rows[0].at)}.md`,a.click();
+      a.href=url,a.download=`work-${reportMode==="weekly"?"weekly":"daily"}-${L(w.rows[0].at)}.md`,a.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
       stEl.textContent="已导出 .md 文件";
     };
   }
+
+  // 3. Global Command Palette (⌘K / Ctrl+K)
+  const kDlg=p("cmdKDialog"),kIn=p("cmdKInput"),kList=p("cmdKList"),kCnt=p("cmdKCount"),kBtn=p("cmdKBtn");
+  let kItems=[],kIdx=0;
+  function buildCmdKEntries(q){
+    const ql=q.trim().toLowerCase(),out=[];
+    const cmds=[
+      {src:"指令",title:"生成对外汇报日报",sub:"Markdown",run:()=>window.__openReport("external")},
+      {src:"指令",title:"生成个人复盘日报",sub:"Obsidian",run:()=>window.__openReport("personal")},
+      {src:"指令",title:"生成一键周报（近 7 天）",sub:"Weekly",run:()=>window.__openReport("weekly")},
+      {src:"视角",title:"3D 视角 · 聚焦机柜",sub:"机柜",run:()=>window.__studio3d?.setCam("rack")},
+      {src:"视角",title:"3D 视角 · 聚焦主核",sub:"主核",run:()=>window.__studio3d?.setCam("core")},
+      {src:"视角",title:"3D 视角 · 全景复位",sub:"全景",run:()=>window.__studio3d?.setCam("overview")},
+      {src:"视角",title:"3D 视角 · 自动巡航",sub:"巡航",run:()=>window.__studio3d?.setCam("cruise")},
+      {src:"视图",title:"切换 3D / 2D 工作室视图",sub:"3D/2D",run:()=>p("view3d")?.click()},
+      {src:"主题",title:"切换深色科技 / 浅色主题",sub:"主题",run:()=>p("themeToggle")?.click()},
+      {src:"提醒",title:"切换阻塞提醒 / 静音",sub:"通知",run:()=>p("notifyBtn")?.click()},
+      {src:"同步",title:"立即刷新全部数据源",sub:"刷新",run:()=>p("sync")?.click()}
+    ];
+    if(!p("adminUsersBtn")?.hidden)cmds.push({src:"管理",title:"打开用户与权限管理",sub:"SQLite",run:()=>p("adminUsersBtn")?.click()});
+    for(const c of cmds){if(!ql||(c.title+" "+c.src+" "+c.sub).toLowerCase().includes(ql))out.push(c)}
+    for(const[sk,card]of Object.entries(et)){
+      for(const it of Ut(card)){
+        const hay=[kt[sk],it.title,it.ref,it.meta,it.state,it.workspace].filter(Boolean).join(" ").toLowerCase();
+        if(ql&&!hay.includes(ql))continue;
+        if(!ql&&out.length>=16)break;
+        const link=Me(sk,it.url);
+        out.push({
+          src:kt[sk]||sk,title:it.title,sub:it.ref||it.state||"",
+          run:()=>{if(link)window.open(link,"_blank","noopener,noreferrer");else if(sk==="codex"&&it.sessionId!=null)En(it);else be(sk,{query:it.ref||it.title})}
+        });
+        if(out.length>=40)break;
+      }
+      if(out.length>=40)break;
+    }
+    return out;
+  }
+  function renderCmdK(){
+    kItems=buildCmdKEntries(kIn.value);kIdx=Math.min(kIdx,Math.max(0,kItems.length-1));
+    kList.replaceChildren();
+    if(!kItems.length)kList.append(C("p","quiet","没有匹配的数据或指令"));
+    kItems.forEach((it,idx)=>{
+      const btn=C("button","cmdk-item"+(idx===kIdx?" active":""));btn.type="button";
+      btn.append(C("span","cmdk-src",it.src),C("span","cmdk-title",it.title),C("span","cmdk-sub",it.sub));
+      btn.onclick=()=>{kDlg.close(),it.run()};
+      btn.onmouseenter=()=>{kIdx=idx,kList.querySelectorAll(".cmdk-item").forEach((el,j)=>el.classList.toggle("active",j===idx))};
+      kList.append(btn);
+    });
+    kCnt.textContent=`${kItems.length} 项匹配`;
+  }
+  function openCmdK(){if(!kDlg)return;kIn.value="",kIdx=0,renderCmdK(),kDlg.showModal(),kIn.focus()}
+  if(kBtn)kBtn.onclick=openCmdK;
+  if(kIn){
+    kIn.oninput=()=>{kIdx=0,renderCmdK()};
+    kIn.onkeydown=ev=>{
+      if(ev.key==="ArrowDown"){ev.preventDefault();if(kItems.length){kIdx=(kIdx+1)%kItems.length,renderCmdK(),kList.children[kIdx]?.scrollIntoView({block:"nearest"})}}
+      else if(ev.key==="ArrowUp"){ev.preventDefault();if(kItems.length){kIdx=(kIdx-1+kItems.length)%kItems.length,renderCmdK(),kList.children[kIdx]?.scrollIntoView({block:"nearest"})}}
+      else if(ev.key==="Enter"&&kItems[kIdx]){ev.preventDefault(),kDlg.close(),kItems[kIdx].run()}
+    };
+  }
+  document.addEventListener("keydown",ev=>{
+    if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==="k"){ev.preventDefault(),kDlg.open?kDlg.close():openCmdK()}
+  });
+
+  // 4. 3D Live Telemetry Ticker (rotates recent real events cleanly)
+  const tickEl=p("liveTicker");let tickIdx=0;
+  function refreshTicker(){
+    if(!tickEl||Bt)return;
+    const feed=[];
+    for(const b of (je?.[0]?.items||[]).slice(0,2))feed.push(`[阻塞] ${kt[b.k]||b.k} · ${b.title}`);
+    for(const it of Ut(et.codex).filter(x=>x.group==="recent").slice(0,3))feed.push(`[Codex] ${it.title} · ${it.calls} 次调用`);
+    if(et.mail&&et.mail.state==="ok")feed.push(`[邮箱] ${et.mail.headline}`);
+    if(et.jenkins&&Ut(et.jenkins).some(x=>x.group==="failed"))feed.push(`[Jenkins] ${et.jenkins.detail.split("（")[0]}`);
+    for(const m of lastMachines||[])feed.push(`[节点] ${m.name} 已上报`);
+    if(!feed.length){tickEl.textContent="";return}
+    tickEl.textContent=feed[tickIdx%feed.length];
+    tickIdx++;
+  }
+  setInterval(refreshTicker,4500);
+  setTimeout(refreshTicker,1200);
 })();
 
 /* === Phase 2: Interactive Multi-Agent 3D Digital Twin Command Center (Three.js WebGL) === */
@@ -2139,7 +2317,7 @@ window.__jumpDay=day=>{if(!day||day>L(Date.now()))return;ut=day,Y=mt(),Lt(!0)};
     syncTheme();
   }
 
-  const canvas=p("studio3d"),sceneEl=Et,btn3d=p("view3d"),btnReset=p("reset3d"),btnCruise=p("cruise3d"),presetBar=p("camPresets"),hintEl=p("hint3d"),hudStatus=p("hudStatus"),hudTip=p("hudTip");
+  const canvas=p("studio3d"),sceneEl=Et,btn3d=p("view3d"),camSel=p("camSelect"),hintEl=p("hint3d"),hudStatus=p("hudStatus"),hudTip=p("hudTip");
   if(!canvas||typeof window.THREE==="undefined"){
     if(btn3d)btn3d.hidden=true;
     if(hintEl)hintEl.hidden=true;
@@ -2668,17 +2846,13 @@ window.__jumpDay=day=>{if(!day||day>L(Date.now()))return;ut=day,Y=mt(),Lt(!0)};
   function isMoved(){
     return Math.abs(tgt.yaw-DEF.yaw)>0.02||Math.abs(tgt.pitch-DEF.pitch)>0.02||Math.abs(tgt.zoom-DEF.zoom)>0.03||Math.abs(tgt.tx-DEF.tx)>0.05||Math.abs(tgt.tz-DEF.tz)>0.05;
   }
-  function updateResetBtn(){btnReset.hidden=!mode3d||!isMoved()}
-  function syncPresetBtns(){
-    if(!presetBar)return;
-    for(const b of presetBar.children)b.setAttribute("aria-pressed",String(b.dataset.cam===activePreset));
-  }
+  function updateResetBtn(){}
+  function syncPresetBtns(){if(camSel)camSel.value=cruise?"cruise":(PRESETS[activePreset]?activePreset:"overview")}
   function selectPreset(name){
+    if(name==="cruise"){cruise=true;activePreset="overview";Object.assign(tgt,DEF);lastActiveTs=performance.now();syncPresetBtns();kick();return}
     if(!PRESETS[name])return;
-    cruise=false;if(btnCruise)btnCruise.setAttribute("aria-pressed","false");
-    activePreset=name;Object.assign(tgt,PRESETS[name]);
-    lastActiveTs=performance.now();
-    syncPresetBtns();updateResetBtn();kick();
+    cruise=false;activePreset=name;Object.assign(tgt,PRESETS[name]);
+    lastActiveTs=performance.now();syncPresetBtns();kick();
   }
 
   function loop(ts){
@@ -2704,14 +2878,7 @@ window.__jumpDay=day=>{if(!day||day>L(Date.now()))return;ut=day,Y=mt(),Lt(!0)};
   }
 
   btn3d.onclick=()=>setMode3d(!mode3d);
-  btnReset.onclick=()=>selectPreset("overview");
-  if(btnCruise)btnCruise.onclick=()=>{
-    cruise=!cruise;
-    btnCruise.setAttribute("aria-pressed",String(cruise));
-    if(cruise){activePreset="overview";Object.assign(tgt,DEF);syncPresetBtns()}
-    lastActiveTs=performance.now();kick();
-  };
-  if(presetBar)for(const b of presetBar.children)b.onclick=()=>selectPreset(b.dataset.cam);
+  if(camSel)camSel.onchange=()=>selectPreset(camSel.value);
 
   function pickAt(clientX,clientY){
     const r=canvas.getBoundingClientRect();
@@ -2724,7 +2891,7 @@ window.__jumpDay=day=>{if(!day||day>L(Date.now()))return;ut=day,Y=mt(),Lt(!0)};
 
   canvas.addEventListener("pointerdown",e=>{
     if(!mode3d||e.button!==0)return;
-    interacting=true;cruise=false;if(btnCruise)btnCruise.setAttribute("aria-pressed","false");
+    interacting=true;cruise=false;
     lastActiveTs=performance.now();
     drag={x:e.clientX,y:e.clientY,yaw:tgt.yaw,pitch:tgt.pitch,moved:0};
     canvas.setPointerCapture(e.pointerId);
@@ -2784,7 +2951,7 @@ window.__jumpDay=day=>{if(!day||day>L(Date.now()))return;ut=day,Y=mt(),Lt(!0)};
   canvas.addEventListener("wheel",e=>{
     if(!mode3d)return;
     e.preventDefault();
-    cruise=false;if(btnCruise)btnCruise.setAttribute("aria-pressed","false");
+    cruise=false;
     lastActiveTs=performance.now();
     tgt.zoom=clamp(tgt.zoom-e.deltaY*0.001,0.82,1.48);
     hintEl?.classList.add("faded");
@@ -2797,9 +2964,10 @@ window.__jumpDay=day=>{if(!day||day>L(Date.now()))return;ut=day,Y=mt(),Lt(!0)};
   window.__studio3d={
     sync(next){state=next;lastActiveTs=performance.now();if(mode3d){redrawScreens(performance.now()*0.001);renderFrame(performance.now(),false);kick()}},
     setPaused(v){paused=v;if(mode3d){renderFrame(performance.now(),false);if(!v){lastActiveTs=performance.now();kick()}}},
+    setCam(name){selectPreset(name)},
     focus(zone){
       if(!mode3d)return;
-      cruise=false;if(btnCruise)btnCruise.setAttribute("aria-pressed","false");
+      cruise=false;
       const map={mac:{tx:-1.4,tz:0.5,zoom:1.18},main:{tx:0.0,tz:-0.25,zoom:1.22},sub:{tx:1.4,tz:0.55,zoom:1.18}};
       if(map[zone])Object.assign(tgt,map[zone]);
       activePreset="";syncPresetBtns();lastActiveTs=performance.now();updateResetBtn();kick();
