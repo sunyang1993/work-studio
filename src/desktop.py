@@ -64,6 +64,60 @@ class Board:
         self.cache={}
         self.user_mail_cache={}
         self.trend_cache={}
+        if self.adapters is SOURCES:
+            threading.Thread(target=self._warmup_trend, daemon=True).start()
+
+    def _warmup_trend(self):
+        try:
+            time.sleep(1.5)
+            today = local_day(now_ms())
+            base = dt.date.fromisoformat(today)
+            for offset in range(6, 0, -1):
+                day = (base - dt.timedelta(days=offset)).isoformat()
+                with self.lock:
+                    if day in self.trend_cache:
+                        continue
+                act = _activity(Today(), day)
+                bins = (act or {}).get('bins') or []
+                uniq = (act or {}).get('unique') or [0, 0]
+                row = dict(
+                    day=day,
+                    mainCalls=sum(b[2][0] for b in bins),
+                    subCalls=sum(b[3][0] for b in bins),
+                    macEvents=sum(sum(b[0]) for b in bins if b[1]),
+                    macSlots=sum(1 for b in bins if b[1]),
+                    sessions=int(uniq[0]) + int(uniq[1]),
+                )
+                with self.lock:
+                    self.trend_cache[day] = row
+        except Exception:
+            pass
+
+    def refresh_source(self, name, user=None, day=None):
+        if name == 'mail':
+            return self.check_mail(user=user)
+        today = local_day(now_ms())
+        day = day or today
+        if user and not user.get('useLocalHost'):
+            snap = self.db.get_snapshot(user['id'], day) or {}
+            svcs = snap.get('services') or {}
+            card = svcs.get(name)
+            if isinstance(card, dict):
+                return dict(card)
+            return dict(state='empty', headline='暂无数据', detail=f'等待 {user["displayName"]} 上报或配置', attention=0, items=[], checked=now_ms())
+        if name == 'codex':
+            historical = day != today and self.adapters is SOURCES
+            with self.lock:
+                collector = self.replay if historical else self.collector
+                activity = _activity(collector, day)
+                return _codex_card(activity, collector)
+        fn = self.adapters.get(name)
+        if not fn:
+            return None
+        card = _read_card(fn)
+        with self.lock:
+            self.cache[name] = (time.monotonic(), card)
+        return dict(card)
 
     def _user_imap_card(self, user, force=False):
         uid = user['id']
@@ -447,6 +501,34 @@ class Request(BaseHTTPRequestHandler):
                 self._send_bytes(400, str(exc).encode('utf-8'))
             return
 
+        # Local Markdown Report Archive (local host users only, strictly inside Path.home())
+        if kind == 'api/save-report' and self.headers.get('X-Studio-Connect') == 'report':
+            if not user.get('useLocalHost'):
+                self._send_bytes(403, '仅本机宿主机绑定账号支持一键归档到本地目录'.encode('utf-8'))
+                return
+            try:
+                body = self._read_json_body(max_bytes=256 * 1024)
+                raw_dir = str(body.get('dir') or '').strip()
+                filename = str(body.get('filename') or '').strip()
+                content = str(body.get('content') or '')
+                if not raw_dir:
+                    raise AuthError('请填写本机归档目录')
+                if not re.fullmatch(r'[A-Za-z0-9._-]+\.md', filename):
+                    raise AuthError('文件名必须为字母/数字/._- 组成的 .md 文件')
+                home = Path.home().resolve()
+                dest_dir = Path(os.path.expanduser(raw_dir)).resolve()
+                if dest_dir != home and home not in dest_dir.parents:
+                    raise AuthError('安全限制：仅允许归档到当前用户主目录 (~) 内')
+                dest_dir.mkdir(parents=True, exist_ok=True)
+                target = (dest_dir / filename).resolve()
+                if target.parent != dest_dir or home not in target.parents:
+                    raise AuthError('目标路径非法')
+                target.write_text(content, encoding='utf-8')
+                self._send_json(200, {'ok': True, 'path': str(target)})
+            except (AuthError, ValueError, OSError) as exc:
+                self._send_bytes(400, str(exc).encode('utf-8'))
+            return
+
         # Per-user IMAP Connect
         if kind == 'connect-imap' and self.headers.get('X-Studio-Connect') == 'imap':
             try:
@@ -554,6 +636,17 @@ class Request(BaseHTTPRequestHandler):
             return
         if kind == 'check-mail' and not url.query and self.headers.get('X-Studio-Read') == '1':
             card=server.board.check_mail(user=user)
+            self._send_json(200, card)
+            return
+        if kind == 'refresh-source' and self.headers.get('X-Studio-Read') == '1':
+            m=re.fullmatch(r'name=([a-z]+)(?:&day=(\d{4}-\d{2}-\d{2}))?',url.query)
+            if not m or m[1] not in ('codex','feishu','mail','orca','paseo','claude','antigravity','zentao','jenkins'):
+                self.send_error(400)
+                return
+            card=server.board.refresh_source(m[1],user=user,day=m[2])
+            if card is None:
+                self.send_error(404)
+                return
             self._send_json(200, card)
             return
         if kind == 'trend' and not url.query and self.headers.get('X-Studio-Read') == '1':

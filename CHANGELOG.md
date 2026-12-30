@@ -2,6 +2,17 @@
 
 All notable changes to **Work Studio** are documented in this file.
 
+## [v0.6.1] - 2026-12-30
+### Added
+- **Background 7-Day Trend Cache Warmup**: Daemon thread pre-warms the previous 6 days of `trend_cache` ~1.5s after boot so first clicks on **近 7 天** or **一键周报** respond in `<50ms`.
+- **Single-Source On-Demand Refresh**: Added `GET /refresh-source?name=<source>` endpoint and a **刷新** button inside every service detail modal header.
+- **Local Markdown Report Archive**: Added `POST /api/save-report` (local-host users only, strictly sandboxed inside `Path.home()`) with a remembered directory input in the Daily/Weekly Report modal for 1-click Obsidian/local Markdown archiving.
+- **24h `NEW` Badges & Daily Done Archive**: Newly updated items (within 24h) get a cyan `NEW` badge and sort first; hover `✓` marks items done into a collapsible **今日已处理** archive and automatically feeds them into both daily report templates.
+- **Multi-Machine Node Filter & Offline Alert**: Machine node pills turn red (`离线 Xm`) if silent for `≥5m`; clicking a pill filters the task list by `[<machine>]`.
+### Changed
+- Merged standalone **账号** button into the clickable user chip (`管理员 ▾`) to declutter the top bar.
+- Unified 4-level 3D semantic status colors across sub-agent cluster halo, comms relay prisms, and mission wall borders.
+
 ## [v0.6.0] - 2026-12-30
 ### Added
 - **Global Command Palette (`⌘K` / `Ctrl+K`)**: Instant cross-source search across all 9 integrations plus keyboard-driven quick commands.
