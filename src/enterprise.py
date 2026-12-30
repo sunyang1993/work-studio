@@ -15,6 +15,7 @@ from display_text import label
 _ZT = os.environ.get("STUDIO_ZENTAO_URL", "").rstrip("/")
 _ACCOUNT = os.environ.get("STUDIO_ZENTAO_ACCOUNT", "")
 _PROFILE = f"{_ACCOUNT}@{_ZT}"
+_PREFIX = os.environ.get("JENKINS_JOB_PREFIX", "")
 _JENKINS = os.environ.get("STUDIO_JENKINS_URL", "")
 _JOBS = "jobs[name,inQueue,lastBuild[number,building,result,timestamp,actions[causes[userId]]]]"
 _CST = timezone(timedelta(hours=8))
@@ -171,9 +172,9 @@ def _started_by_me(build):
 
 def _job(job, now):
     name = job["name"]
-    if not re.fullmatch(r"caij-cloud-[A-Za-z0-9_.-]+", name):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
         raise ValueError
-    title = name.removeprefix("caij-cloud-")
+    title = name.removeprefix(_PREFIX) if _PREFIX else name
     url = f"{_JENKINS}job/{name}/"
     queued, build = job["inQueue"], job["lastBuild"]
     if type(queued) is not bool:
@@ -220,7 +221,7 @@ def jenkins():
         entries, gaps, now = [], 0, time.time() * 1000
         for job in jobs:
             try:
-                if job["name"].startswith("caij-cloud-"):
+                if not _PREFIX or job["name"].startswith(_PREFIX):
                     entries.append(_job(job, now))
             except (KeyError, AttributeError, TypeError, ValueError, OSError, OverflowError):
                 gaps += 1

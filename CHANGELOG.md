@@ -2,6 +2,14 @@
 
 All notable changes to **Work Studio** are documented in this file.
 
+## [v0.7.1] - 2026-12-30
+### Added
+- **Unified Cross-Module Navigation Bus (`StudioBus`)**: Standardized click-through intents (`focusZone`, `focusService`, `traceEntity`, `resetView`) linking the Signal Bar, 3D Digital Twin, Inspector, Timeline, and Command Palette.
+- **Cross-Source Entity Trace (`⛓ N`)**: Automatically indexes `#ticket`, `owner/repo`, and module tokens across all 10 data sources; items linked across ≥2 sources display a `⛓ N` trace button to drill down in `⌘K` Trace Mode.
+- **3D Bidirectional Hover Highlight & `◎` Focus**: Hovering signal pills or inbox tasks highlights the corresponding 3D module and accelerates its fiber-optic conduit; clicking `◎` smoothly focuses the 3D camera on that module.
+- **Clickable 3D Live Ticker**: Clicking the live telemetry ticker at the bottom of the 3D canvas jumps directly to the reported blocker, Codex session, build failure, or service.
+- **7-Day Peak Slot Jump & Full-Chain Node Filter**: Clicking a past day in 7-day trend automatically selects its peak-activity 10-minute slot; multi-machine node filtering now cascades into Codex modals, `⌘K` ranking, and the 3D HUD status bar (`Esc` resets view).
+
 ## [v0.7.0] - 2026-12-30
 ### Added
 - **Data Source Configuration Center (Zero-Code UI Setup)**: New **配置中心** modal lets any open-source or team user configure their own **GitHub**, **ZenTao (REST API v1)**, and **Jenkins (Basic Auth REST API)** directly in the browser—no code edits, CLI tools, or environment variables required.
