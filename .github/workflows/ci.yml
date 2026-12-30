@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Compile Python sources
+        run: python3 -m compileall -q src
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validate inline JavaScript in workspace.html
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess, tempfile
+          html = pathlib.Path("src/workspace.html").read_text("utf-8")
+          m = re.search(r"<script>(.*)</script>", html, re.S)
+          assert m, "Missing inline script tag"
+          with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+              f.write(m.group(1))
+              js_path = f.name
+          res = subprocess.run(["node", "--check", js_path], capture_output=True, text=True)
+          assert res.returncode == 0, res.stderr
+          print("Inline JS syntax OK")
+          PY
+
+      - name: Build standalone WorkStudio zipapp
+        run: |
+          bash build.sh
+          python3 dist/WorkStudio --help

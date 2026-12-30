@@ -1,67 +1,126 @@
-# Work Studio · 个人工作室 3D 仿真数字孪生工作台
+<div align="center">
 
-零外部 Python 依赖、内置 Three.js WebGL 的多用户 3D 仿真数字孪生工作台，支持本机 Mac 桌面运行与 Linux / Docker 服务器常驻部署。
+# Work Studio
 
-## 核心能力
+**Personal & Multi-User 3D Digital Twin Command Center for AI Agents and Developer Workflows**
 
-- **3D 科技指挥中心（Three.js WebGL）**
-  - 深空暗色指挥中心主题（支持一键切换浅色主题、3D / 2D 视图切换）。
-  - 实时 3D 射线拾取（悬停遥测 Tooltip + 点击飞镜聚焦/弹窗）、`全景 / 主核 / 机柜 / 俯视` 预设机位与副屏自动巡航。
-  - 智能节能降频（交互 `60fps` → 活跃 `24fps` → 静置 30s `12fps` → 切后台/暂停 `0fps`）。
-- **多源 AI 与企业协同聚合**
-  - 统一接入 Codex、Orca、Paseo、Antigravity、Claude Code、Mac 桌面记录、飞书、禅道、Jenkins、企业邮箱。
-  - 跨源「当前待办」收件箱（阻塞中 / 高优先级 / 飞书提及 / 其他待办 / 需配置）、支持 2 小时暂缓与一键复制恢复命令。
-  - 精准新阻塞项桌面通知与柔和提示音。
-- **回放、周趋势与一键日报**
-  - 10 分钟粒度「工作回放」（全天 / 工作时段 08:00–20:00）、历史回放态实时物件自动置灰防错乱。
-  - 近 7 天趋势柱状对比视图（`/trend` 历史缓存），点击任意一天柱子直接跳转回放。
-  - 一键生成结构化 Markdown 今日工作日报（支持在线微调、复制与导出 `.md`）。
-- **多用户认证与 SQLite 数据隔离**
-  - 内置 `sqlite3` WAL 数据库 + 加盐 `PBKDF2-HMAC-SHA256` 认证 + `HttpOnly` Session Cookie。
-  - 管理员用户管理后台（新增/禁用/改角色/重置密码/删除）、每用户独立 IMAP 邮箱配置与专属上报令牌（`POST /api/ingest`）。
+[![CI](https://github.com/sunyang1993/work-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/sunyang1993/work-studio/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/sunyang1993/work-studio?color=0ea5e9)](https://github.com/sunyang1993/work-studio/releases)
+[![Python](https://img.shields.io/badge/Python-3.9%2B-3776ab?logo=python&logoColor=white)](https://www.python.org/)
+[![Three.js](https://img.shields.io/badge/3D-Three.js%20WebGL-000000?logo=threedotjs)](https://threejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
 
-## 快速开始
+*Zero external Python dependencies · Single-file portable `zipapp` · Strictly read-only telemetry · SQLite multi-user isolation*
 
-### 1. 构建单文件可执行包
+</div>
+
+---
+
+![Work Studio 3D Digital Twin Command Center](docs/images/hero-3d.png)
+
+## Why Work Studio?
+
+When you run multiple coding agents (**Codex**, **Orca**, **Paseo**, **Antigravity**, **Claude Code**) alongside **ZenTao**, **Feishu**, **Jenkins**, and **Email**, context switching breaks flow. **Work Studio** turns all of those signals into a single, calm, zero-scroll **3D Digital Twin Command Center** designed for all-day secondary-monitor use.
+
+### Highlights
+
+- **Interactive 3D Command Center (`Three.js WebGL`, bundled offline)**
+  - Obsidian blueprint deck, rotating neural orchestrator core, fiber-optic data pulses, 4-module multi-agent server rack, and holographic mission wall.
+  - Real `THREE.Raycaster` entity picking (hover telemetry tooltips + click-to-focus), camera presets (`全景 / 主核 / 机柜 / 俯视 / 巡航`), live event ticker, `3D / 2D` toggle, and adaptive `60 → 24 → 12 → 0fps` eco throttling.
+- **Actionable Action Inbox & `⌘K` Command Palette**
+  - Unified cross-source inbox (`阻塞中` with live wait timers, `今日聚焦 Top 3` pinning, `2h` snooze, 1-click resume command copy, and new-blocker desktop + audio alerts).
+  - Press **`⌘K` / `Ctrl+K`** anywhere for instant cross-source search and keyboard commands.
+- **Replay, 7-Day Trends & One-Click Reports**
+  - 10-minute timeline replay (`全天` / `工作时段 08:00–20:00`) + cached **7-day trend view**.
+  - One-click Markdown generator with **3 templates**: External Daily Report, Personal Retrospective (Obsidian-ready), and 7-Day Weekly Report.
+- **Multi-User SQLite Platform & Multi-Machine Collector**
+  - Built-in `sqlite3` WAL persistence, salted `PBKDF2-HMAC-SHA256` auth, `HttpOnly` sessions, brute-force rate limiting (`HTTP 429`), and Admin Security Audit Logs.
+  - Strict per-user isolation for IMAP mailboxes (`IMAP4_SSL`, read-only) and multi-machine `POST /api/ingest` snapshots via `--collect`.
+
+<details>
+<summary>More Screenshots (Command Palette & Auth Screen)</summary>
+
+| Global `⌘K` Command Palette | SQLite Multi-User Auth |
+| :---: | :---: |
+| ![Command Palette](docs/images/cmdk.png) | ![Login Screen](docs/images/login.png) |
+
+</details>
+
+---
+
+## Quick Start
+
+### 1. Build & Run Locally (macOS / Linux)
+
+Requires **Python 3.9+** only (no `pip install`, no `npm install`):
+
 ```bash
+git clone https://github.com/sunyang1993/work-studio.git
+cd work-studio
 bash build.sh
+
+STUDIO_ADMIN_PASS="ChangeMe@2026" \
+  python3 dist/WorkStudio --daemon --host 127.0.0.1 --port 18990
 ```
 
-### 2. 本机常驻运行
+Open `http://127.0.0.1:18990/` and sign in with `admin` / your configured password.
+
+### 2. Docker Deployment (Production Server)
+
 ```bash
-python3 dist/WorkStudio --daemon --host 127.0.0.1 --port 18990
+cp .env.example .env
+# Edit .env and set a strong STUDIO_ADMIN_PASS
+docker compose up -d --build
 ```
-打开 `http://127.0.0.1:18990/`（初始管理员 `admin` / `Admin@2026`，登录后请立即修改密码）。
 
-### 3. Linux / Docker 服务器部署（含 HTTPS 反代）
+Ready-to-use HTTPS reverse-proxy & service templates are included in [`deploy/`](deploy/):
+- [`deploy/Caddyfile`](deploy/Caddyfile) — Automatic Let's Encrypt HTTPS + security headers
+- [`deploy/nginx.conf`](deploy/nginx.conf) — Nginx TLS reverse proxy
+- [`deploy/work-studio.service`](deploy/work-studio.service) — Linux `systemd` unit
+
+### 3. Multi-Machine Collector Agent (`--collect`)
+
+Sign in → open **账号** → copy your personal `ingestToken` (`wst_...`), then install the background collector on any Mac or Linux workstation:
+
 ```bash
-STUDIO_ADMIN_PASS="你的强密码" docker compose up -d --build
-```
-- 生产环境反代与常驻模板位于 [deploy/](deploy/)：
-  - `deploy/Caddyfile`（自动 Let's Encrypt HTTPS）
-  - `deploy/nginx.conf`（Nginx TLS 反向代理）
-  - `deploy/work-studio.service`（Linux `systemd` 常驻单元）
-- 内置登录防爆破限流（同一 IP + 账号 5 分钟内连续失败 5 次自动锁定 5 分钟并返回 `HTTP 429`）与 SQLite 安全审计日志（管理员可在「用户管理 → 安全审计日志」查看）。
+# One-time verification push
+python3 dist/WorkStudio --collect \
+  --server https://studio.example.com \
+  --token wst_your_token \
+  --machine macbook-pro \
+  --once
 
-### 4. 多机自动上报客户端（Collector Agent）
-登录工作台 → 右上角「账号」复制你的专属 `ingestToken`，在 Mac 或任意 Linux 开发机上运行：
+# Install as background service (auto-detects macOS launchd / Linux systemd --user)
+bash scripts/install-collector.sh https://studio.example.com wst_your_token macbook-pro
+```
+
+Multiple machines reporting under the same user automatically merge by day in SQLite.
+
+---
+
+## Architecture
+
+```text
+┌────────────────────────────┐     POST /api/ingest (Bearer wst_...)     ┌──────────────────────────────┐
+│  Mac / Linux Workstations  │ ────────────────────────────────────────▶ │  Work Studio Server (Python) │
+│  WorkStudio --collect      │   Sanitized JSON telemetry (read-only)    │  • SQLite WAL (auth/audit)   │
+└────────────────────────────┘                                           │  • Per-user IMAP4_SSL        │
+                                                                         │  • Multi-machine merger      │
+┌────────────────────────────┐     HTTPS (Caddy / Nginx) + HttpOnly      │  • Bundled Three.js WebGL UI │
+│  Browser / Secondary Screen│ ◀───────────────────────────────────────▶ └──────────────────────────────┘
+└────────────────────────────┘
+```
+
+## Configuration
+
+See [`.env.example`](.env.example) for all supported environment variables (`STUDIO_DB_PATH`, `STUDIO_ADMIN_*`, `STUDIO_IMAP_*`, `STUDIO_ZENTAO_*`, `STUDIO_JENKINS_*`).
+
+## Testing
+
 ```bash
-# 单次测试上报
-python3 dist/WorkStudio --collect --server https://studio.example.com --token <你的Token> --machine macbook-pro --once
-
-# 一键安装为后台常驻服务（自动适配 macOS launchd / Linux systemd --user）
-bash scripts/install-collector.sh https://studio.example.com <你的Token> macbook-pro
+python3 -m unittest discover -s tests -v
 ```
-同一账号多台机器同时上报时，服务端会自动按日期合并各台机器的活动时间轴与服务状态。
 
-## 常用环境变量
+## License
 
-| 变量 | 说明 | 默认值 |
-| --- | --- | --- |
-| `STUDIO_DB_PATH` | SQLite 数据库文件路径 | `~/.config/work-studio/studio.db` |
-| `STUDIO_ADMIN_USER` | 首次启动初始化的管理员用户名 | `admin` |
-| `STUDIO_ADMIN_PASS` | 首次启动初始化的管理员密码 | `Admin@2026` |
-| `STUDIO_IMAP_HOST` | 全局环境变量模式 IMAP 服务器 | `imap.exmail.qq.com` |
-| `STUDIO_IMAP_PORT` | IMAP SSL 端口 | `993` |
-| `STUDIO_IMAP_USER` | 邮箱账号 | 空 |
-| `STUDIO_IMAP_PASS` | 邮箱密码 / 客户端专用密码 | 空 |
+[MIT](LICENSE) © 2026 sunyang1993
